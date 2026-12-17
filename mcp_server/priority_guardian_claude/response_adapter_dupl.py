@@ -10,78 +10,68 @@ import json
 from mcp import types as mcp_types
 
 from mcp_server.priority_guardian_claude.handlers.resources_dupl import WIDGET_APP_DOMAIN, WIDGET_URI
+from mcp_server.priority_guardian_claude.claude_result_facts import facts_for
 
 
-def adapt_tool_result(result: mcp_types.CallToolResult) -> mcp_types.CallToolResult:
+def adapt_tool_result(
+    result: mcp_types.CallToolResult,
+    tool_name: str | None = None,
+    arguments: dict | None = None,
+) -> mcp_types.CallToolResult:
     """
-    Adapt tool result for Claude.
+    Adapt a shared tool result for Claude.
 
-    Moves assistant_guidance from structuredContent to content so Claude's model
-    sees behavioral guidance. Strips _meta from structuredContent (OpenAI-specific).
-    Preserves top-level _meta unchanged.
+    Inc 09 (W4) — behaviour change, deliberate: the shared `assistant_guidance`
+    block is NEVER forwarded to Claude. It carries ChatGPT conversational
+    instructions; Anthropic's checklist and Directory Policy 2.A–2.G require
+    Claude-visible text to describe what happened, not how Claude should behave.
+    Until Inc 09 this function prepended that guidance to `content`.
 
-    Always returns a new CallToolResult — never mutates the original.
+    Claude's model reads `content`; structuredContent goes to the widget only
+    (doc/structural_guideline_claude_vs_openai.md, "Model-Visible Channel").
+    `content` is composed as:
+        1. facts — derived from STRUCTURED fields by claude_result_facts.facts_for
+           (never from a guidance string),
+        2. the handler's own summary text,
+        3. structuredContent.data serialized as JSON.
+
+    structuredContent keeps everything except `assistant_guidance` and the
+    nested OpenAI `_meta`. Top-level `_meta` is preserved. Always returns a new
+    CallToolResult — never mutates the original.
     """
-    # Step 1: Guard — return new object if no structuredContent
+    existing_content = list(result.content) if result.content else []
+
     if result.structuredContent is None:
         return mcp_types.CallToolResult(
-            content=list(result.content) if result.content else [],
+            content=existing_content,
             structuredContent=None,
             isError=result.isError,
             _meta=result.meta,
         )
 
-    # Step 2: Extract assistant_guidance
-    assistant_guidance = result.structuredContent.get("assistant_guidance")
+    structured = result.structuredContent
 
-    # If no guidance, still build clean structuredContent (strip _meta)
-    if assistant_guidance is None:
-        clean_structured = {
-            k: v for k, v in result.structuredContent.items()
-            if k not in ("assistant_guidance", "_meta")
-        }
-        return mcp_types.CallToolResult(
-            content=list(result.content) if result.content else [],
-            structuredContent=clean_structured,
-            isError=result.isError,
-            _meta=result.meta,
-        )
-
-    # Step 3: Serialize assistant_guidance to string
-    if isinstance(assistant_guidance, str):
-        guidance_str = assistant_guidance
-    elif isinstance(assistant_guidance, dict):
-        guidance_str = json.dumps(assistant_guidance, ensure_ascii=False, indent=2)
-    else:
-        guidance_str = str(assistant_guidance)
-
-    # Step 4: Build new content
-    # Safely extract existing text — guard for empty list and non-text first block
     existing_text = ""
-    if result.content:
-        first = result.content[0]
+    if existing_content:
+        first = existing_content[0]
         if getattr(first, "text", None):
             existing_text = first.text
 
-    # Serialize data for Claude's model channel.
-    # Data is already correctly scoped by tool handlers — only fields Claude needs
-    # are in the response. Pass through without filtering.
-    data = result.structuredContent.get("data")
+    facts = facts_for(tool_name, structured, bool(result.isError), arguments)
+
+    data = structured.get("data")
     data_str = json.dumps(data, ensure_ascii=False, indent=2) if data else ""
 
-    # Compose content: guidance first (behavior), then summary (natural language), then data (raw facts)
-    # This order produces better narration — Claude reads guidance before encountering JSON
-    parts = [p for p in [guidance_str, existing_text, data_str] if p]
-    new_text = "\n\n".join(parts)
-    new_content = [mcp_types.TextContent(type="text", text=new_text)]
+    parts = [p for p in [facts, existing_text, data_str] if p]
+    new_content = (
+        [mcp_types.TextContent(type="text", text="\n\n".join(parts))] if parts else existing_content
+    )
 
-    # Step 5: Build clean structuredContent
     clean_structured = {
-        k: v for k, v in result.structuredContent.items()
+        k: v for k, v in structured.items()
         if k not in ("assistant_guidance", "_meta")
     }
 
-    # Step 6: Return new CallToolResult
     return mcp_types.CallToolResult(
         content=new_content,
         structuredContent=clean_structured,

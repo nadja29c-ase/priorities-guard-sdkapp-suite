@@ -1,10 +1,124 @@
 {
+  "2026-12-17/app-tools.raw.md": {
+    "bytes": 16116,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "1af92527396363f37d3f922540cf1701feb880dae1da06f19b81bb26a2d4c4e0",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/app-tools.md"
+  },
+  "2026-12-17/authentication.raw.md": {
+    "bytes": 31006,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "6bac1484a0545c34fa124a32aff95bdee19b769434f7f45049bb0633b3e1cf49",
+    "url": "https://claude.com/docs/connectors/building/authentication.md"
+  },
+  "2026-12-17/cross-compatibility.raw.md": {
+    "bytes": 13793,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "f18be6566eae45fedd26d50869091ca371ac9c2ddebf7294a54b0ddb3d573a0b",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/cross-compatibility.md"
+  },
+  "2026-12-17/design-guidelines.raw.md": {
+    "bytes": 30061,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "5137769e2548983b789a83c48c69e92ecc9e193d683a612fbc9b0be6359708b3",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.md"
+  },
+  "2026-12-17/instance-supersession.raw.md": {
+    "bytes": 15477,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "fad1d2dd1f3f314e9976935d8a8ead4d0ef39020ccae331b56fe57adba8a4870",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/instance-supersession.md"
+  },
+  "2026-12-17/lazy-authentication.raw.md": {
+    "bytes": 23404,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "bf5f98e163f01d69e4e56ce3084318a578d41f53effa458ad5a44def20598f64",
+    "url": "https://claude.com/docs/connectors/building/lazy-authentication.md"
+  },
+  "2026-12-17/plugin-pre-submission-checklist.raw.md": {
+    "bytes": 28765,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "e76eff56d4de5adb775f6a2dcdd7a0d6812c4b5d071f7f486c167ab2018b116f",
+    "url": "https://claude.com/docs/plugins/pre-submission-checklist.md"
+  },
+  "2026-12-17/publish.raw.md": {
+    "bytes": 12568,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "7c0e17b88725a84b2a8654b2ade6c1eecc6d3303706e3aa3777525813fb89194",
+    "url": "https://claude.com/docs/directory/publish.md"
+  },
+  "2026-12-17/review-criteria.raw.md": {
+    "bytes": 8383,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "3149644204b06f763aa8a8925a3791a1e88d8fc995accbb01094bb9f069d2e01",
+    "url": "https://claude.com/docs/connectors/building/review-criteria.md"
+  },
+  "2026-12-17/software-directory-policy.raw.md": {
+    "bytes": 8898,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "afdf9df92e75d572bb1e9a2f799d7cc34574f7f43b0b28d24d99b353d897f05e",
+    "url": "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy.md"
+  },
+  "2026-12-17/software-directory-terms.raw.md": {
+    "bytes": 4457,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "8729c84d840f8a86aa016f4e5558e37b5ee83383931189c247508caa2f8569c7",
+    "url": "https://support.claude.com/en/articles/13145338-anthropic-software-directory-terms.md"
+  },
+  "2026-12-17/submission.raw.md": {
+    "bytes": 15122,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "beeabf9d859d06caed897fb84a7b2221e7afc91d9de1c2562301e1e7620363b9",
+    "url": "https://claude.com/docs/connectors/building/submission.md"
+  },
+  "2026-12-17/testing.raw.md": {
+    "bytes": 9399,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "f0877b5d28bf42f94974e35abd3174735d72390b4731e67d713ea82aca9d8981",
+    "url": "https://claude.com/docs/connectors/building/testing.md"
+  },
+  "2026-12-17/transparent-theming.raw.md": {
+    "bytes": 10445,
+    "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-17",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "e88067279e3cba61ea976d0210db80993f9ad28e9b868f7588f011b280fd4940",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/transparent-theming.md"
+  },
   "authentication.raw.md": {
     "bytes": 17099,
     "captured_commit": "cda27ec",
     "captured_commit_date": "2026-08-04T12:36:28+02:00",
     "provenance": "fetch, paste-corroborated x3 \u2014 CLOSED",
     "sha256": "63693a28e5f0b3d383b4723cf2d6d46f611155da20f4be260b4053b76c8bd020",
+    "superseded_by": "2026-12-17/authentication.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/authentication.md"
   },
   "cross-compatibility.raw.md": {
@@ -13,6 +127,8 @@
     "captured_commit_date": "2026-08-04T13:19:05+02:00",
     "provenance": "fetch only \u2014 page pasted, not compared",
     "sha256": "c5765e1b9f1f8fc6b7c432a43f9ec90e27e0b91acf94e627502b7664e0cc4c28",
+    "superseded_by": "2026-12-17/cross-compatibility.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/cross-compatibility.md"
   },
   "design-guidelines.raw.md": {
@@ -21,6 +137,8 @@
     "captured_commit_date": "2026-08-04T12:36:28+02:00",
     "provenance": "fetch only \u2014 page pasted twice, agreed",
     "sha256": "c71822eee421ef6afe2b7f4b3ea3d05f09b085fc4f442e1a6bb33c2b3c1935c2",
+    "superseded_by": "2026-12-17/design-guidelines.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.md"
   },
   "instance-supersession.raw.md": {
@@ -29,6 +147,8 @@
     "captured_commit_date": "2026-08-04T12:48:15+02:00",
     "provenance": "fetch only \u2014 page pasted, not compared",
     "sha256": "3419450364b4a592c9e39aa295435e71300723d6d1e5b4ba6a26fb1c0f4c827b",
+    "superseded_by": "2026-12-17/instance-supersession.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/instance-supersession.md"
   },
   "lazy-authentication.raw.md": {
@@ -37,6 +157,8 @@
     "captured_commit_date": "2026-08-04T14:02:38+02:00",
     "provenance": "fetch only \u2014 NOT cross-checked",
     "sha256": "a97a4b415dd74badc3e2c6f46a4e3256c859eb2933ab2ae7a6ed30d08cebcf0f",
+    "superseded_by": "2026-12-17/lazy-authentication.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/lazy-authentication.md"
   },
   "review-criteria.raw.md": {
@@ -45,6 +167,8 @@
     "captured_commit_date": "2026-08-04T13:04:49+02:00",
     "provenance": "FETCH ONLY \u2014 never pasted, impossible to corroborate",
     "sha256": "9eb4a370c0bd9170480d115d5915c60e24d769c591b1010316a4cd55f3c5a2f6",
+    "superseded_by": "2026-12-17/review-criteria.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/review-criteria.md"
   },
   "software-directory-policy.raw.md": {
@@ -53,6 +177,8 @@
     "captured_commit_date": "2026-08-04T13:34:58+02:00",
     "provenance": "fetch, paste-corroborated \u2014 pub date 2026-04-15 from paste only",
     "sha256": "031086f3df37d07b8348034cf3e6ff7f8d8c21a561339eaf8c51c9c562d72391",
+    "superseded_by": "2026-12-17/software-directory-policy.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy.md"
   },
   "software-directory-terms.raw.md": {
@@ -61,6 +187,8 @@
     "captured_commit_date": "2026-08-04T13:45:59+02:00",
     "provenance": "fetch, content corroborated \u2014 pub date 2026-03-16 from paste only",
     "sha256": "8729c84d840f8a86aa016f4e5558e37b5ee83383931189c247508caa2f8569c7",
+    "superseded_by": "2026-12-17/software-directory-terms.raw.md",
+    "superseded_note": "byte-identical re-capture 2026-12-17",
     "url": "https://support.claude.com/en/articles/13145338-anthropic-software-directory-terms.md"
   },
   "submission.raw.md": {
@@ -69,6 +197,8 @@
     "captured_commit_date": "2026-08-04T13:50:34+02:00",
     "provenance": "fetch, relay-corroborated \u2014 8 facts",
     "sha256": "5cf22c42413641e791b03a5dbf66965e4a1dea4e7525de943a64f3522b223934",
+    "superseded_by": "2026-12-17/submission.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/submission.md"
   },
   "testing.raw.md": {
@@ -77,6 +207,8 @@
     "captured_commit_date": "2026-08-04T14:02:38+02:00",
     "provenance": "fetch only \u2014 NOT cross-checked",
     "sha256": "f401556d1c0c8d013b3de04bb5be6f44975acccddda15773482ffa1f892c6d98",
+    "superseded_by": "2026-12-17/testing.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/testing.md"
   },
   "transparent-theming.raw.md": {
@@ -85,6 +217,8 @@
     "captured_commit_date": "2026-08-04T12:36:28+02:00",
     "provenance": "fetch, paste-corroborated 60 lines",
     "sha256": "5e8a4faed9aaaa5bba9143bed4134fdef180e9db1f600e321404ff4cb9b12146",
+    "superseded_by": "2026-12-17/transparent-theming.raw.md",
+    "superseded_note": "content changed in 2026-12-17 re-capture; kept as the August record, not deleted",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/transparent-theming.md"
   }
 }

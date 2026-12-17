@@ -153,15 +153,22 @@ def test_config_isolation(set_dev_env):
 
 @pytest.mark.asyncio
 async def test_list_tools_returns_public_tools_only(set_dev_env):
-    """list_tools_for_claude returns only public tools from TOOL_REGISTRY."""
-    from mcp_server.priority_guardian.tools import TOOL_REGISTRY
-    from mcp_server.priority_guardian_claude.tools_list_dupl import list_tools_for_claude
+    """list_tools_for_claude lists exactly the Claude surface (Inc 09).
 
-    expected_public_names = {
-        name for name, td in TOOL_REGISTRY.items() if td.visibility == "public"
-    }
+    Was: "only shared-public tools". Inc 09 defines the Claude surface explicitly —
+    model-visible tools plus app-only widget tools; inspect_adapt (W2) and
+    record_widget_diagnostic (W5) are excluded.
+    """
+    from mcp_server.priority_guardian_claude.tools_list_dupl import (
+        list_tools_for_claude,
+        CLAUDE_CALLABLE_TOOL_NAMES,
+        CLAUDE_EXCLUDED_TOOL_NAMES,
+    )
+
     tools = await list_tools_for_claude()
-    assert {t.name for t in tools} == expected_public_names
+    names = {t.name for t in tools}
+    assert names == set(CLAUDE_CALLABLE_TOOL_NAMES)
+    assert not names & set(CLAUDE_EXCLUDED_TOOL_NAMES)
 
 
 @pytest.mark.asyncio
@@ -195,11 +202,10 @@ async def test_list_tools_annotations_match_registry(set_dev_env):
         )
         # openWorldHint is never overridden — it is accurate on both surfaces
         assert tool.annotations.openWorldHint == registry_def.open_world_hint
-        # Widget-producing tools carry _meta for host-side prefetch; others have None
-        if tool.name in _WIDGET_TOOL_NAMES:
-            assert tool.meta is not None
-        else:
-            assert tool.meta is None
+        # Inc 09: every Claude tool carries _meta.ui.visibility; widget-producing tools
+        # additionally carry ui.resourceUri for host-side prefetch.
+        assert tool.meta is not None and "visibility" in tool.meta["ui"]
+        assert ("resourceUri" in tool.meta["ui"]) == (tool.name in _WIDGET_TOOL_NAMES)
 
 
 @pytest.mark.asyncio
@@ -245,7 +251,9 @@ async def test_list_tools_title_derived_correctly(set_dev_env):
 
 @pytest.mark.asyncio
 async def test_adapter_moves_string_guidance_to_content(set_dev_env):
-    """Adapter moves string assistant_guidance to content."""
+    """Inc 09 W4: string assistant_guidance is dropped — never forwarded to Claude.
+
+    (Name kept for history; until Inc 09 the adapter moved guidance into content.)"""
     from mcp import types as mcp_types
     from mcp_server.priority_guardian_claude.response_adapter_dupl import adapt_tool_result
 
@@ -254,7 +262,7 @@ async def test_adapter_moves_string_guidance_to_content(set_dev_env):
         structuredContent={"success": True, "data": {"foo": "bar"}, "assistant_guidance": "Do not repeat priorities."},
     )
     adapted = adapt_tool_result(result)
-    assert "Do not repeat priorities." in adapted.content[0].text
+    assert "Do not repeat priorities." not in adapted.content[0].text
     assert "Short summary." in adapted.content[0].text
     assert "assistant_guidance" not in adapted.structuredContent
     assert adapted.structuredContent["data"] == {"foo": "bar"}
@@ -263,7 +271,8 @@ async def test_adapter_moves_string_guidance_to_content(set_dev_env):
 
 @pytest.mark.asyncio
 async def test_adapter_moves_dict_guidance_to_content(set_dev_env):
-    """Adapter moves dict assistant_guidance to content as JSON."""
+    """Inc 09 W4: dict assistant_guidance is dropped — neither its action code nor its
+    instruction text reaches Claude."""
     from mcp import types as mcp_types
     from mcp_server.priority_guardian_claude.response_adapter_dupl import adapt_tool_result
 
@@ -276,8 +285,9 @@ async def test_adapter_moves_dict_guidance_to_content(set_dev_env):
         },
     )
     adapted = adapt_tool_result(result)
-    assert "PRIORITY_CREATED" in adapted.content[0].text
-    assert "Do not list priorities." in adapted.content[0].text
+    assert "PRIORITY_CREATED" not in adapted.content[0].text
+    assert "Do not list priorities." not in adapted.content[0].text
+    assert "Summary." in adapted.content[0].text
     assert "assistant_guidance" not in adapted.structuredContent
 
 
@@ -292,7 +302,7 @@ async def test_adapter_handles_no_meta_in_structured_content(set_dev_env):
         structuredContent={"success": True, "data": {}, "assistant_guidance": "Some guidance."},
     )
     adapted = adapt_tool_result(result)
-    assert "Some guidance." in adapted.content[0].text
+    assert "Some guidance." not in adapted.content[0].text
     assert "assistant_guidance" not in adapted.structuredContent
 
 
@@ -393,19 +403,15 @@ async def test_adapter_includes_data_in_content(set_dev_env):
         },
     )
     adapted = adapt_tool_result(result)
-    # Guidance present
-    assert "Do not repeat priority names." in adapted.content[0].text
+    # Inc 09 W4: guidance absent
+    assert "Do not repeat priority names." not in adapted.content[0].text
     # Data present — Claude can read priority name and hours
     assert "Ship PG" in adapted.content[0].text
     assert "7.0" in adapted.content[0].text
     assert "40.25" in adapted.content[0].text
-    # Summary present
+    # Summary present, before data
     assert "Summary." in adapted.content[0].text
-    # Order: guidance before data
-    guidance_pos = adapted.content[0].text.index("Do not repeat priority names.")
-    summary_pos = adapted.content[0].text.index("Summary.")
-    data_pos = adapted.content[0].text.index("Ship PG")
-    assert guidance_pos < summary_pos < data_pos
+    assert adapted.content[0].text.index("Summary.") < adapted.content[0].text.index("Ship PG")
 
 
 @pytest.mark.asyncio
@@ -423,7 +429,8 @@ async def test_adapter_handles_empty_data(set_dev_env):
         },
     )
     adapted = adapt_tool_result(result)
-    assert "Some guidance." in adapted.content[0].text
+    assert "Some guidance." not in adapted.content[0].text
+    assert adapted.content[0].text == "Summary."
     # No crash on empty data
 
 
@@ -442,7 +449,8 @@ async def test_adapter_handles_missing_data_key(set_dev_env):
         },
     )
     adapted = adapt_tool_result(result)
-    assert "Some guidance." in adapted.content[0].text
+    assert "Some guidance." not in adapted.content[0].text
+    assert adapted.content[0].text == "Summary."
     # No crash
 
 
@@ -574,8 +582,9 @@ async def test_adapter_handles_non_dict_data(set_dev_env):
         },
     )
     adapted = adapt_tool_result(result)
-    # No crash — serialized as-is
-    assert "guidance" in adapted.content[0].text
+    # No crash — data serialized as-is; guidance not forwarded (Inc 09 W4)
+    assert "guidance" not in adapted.content[0].text
+    assert '"id": 2' in adapted.content[0].text
 
 
 # =============================================================================
@@ -661,13 +670,23 @@ async def test_get_priorities_has_widget_meta(set_dev_env):
 
 @pytest.mark.asyncio
 async def test_non_widget_tools_have_no_meta(set_dev_env):
-    """Non-widget tools have _meta=None."""
-    from mcp_server.priority_guardian_claude.tools_list_dupl import list_tools_for_claude
+    """Non-widget tools carry ONLY _meta.ui.visibility — no resourceUri/domain.
+
+    Was known-red ("_meta is None" for every non-get_priorities tool, already false for
+    the other two widget tools). Inc 09 gives every Claude tool a visibility, so the
+    premise is now deliberately replaced: a non-widget tool's _meta is exactly
+    {"ui": {"visibility": [...]}}.
+    """
+    from mcp_server.priority_guardian_claude.tools_list_dupl import (
+        list_tools_for_claude,
+        _WIDGET_TOOL_NAMES,
+    )
 
     tools = await list_tools_for_claude()
     for tool in tools:
-        if tool.name != "get_priorities":
-            assert tool.meta is None, f"{tool.name} should have _meta=None"
+        if tool.name not in _WIDGET_TOOL_NAMES:
+            assert set(tool.meta) == {"ui"}, tool.name
+            assert set(tool.meta["ui"]) == {"visibility"}, tool.name
 
 
 def test_widget_uri_consistency(set_dev_env):

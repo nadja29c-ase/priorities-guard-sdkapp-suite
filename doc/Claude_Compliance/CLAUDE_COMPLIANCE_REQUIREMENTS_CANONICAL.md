@@ -24,10 +24,12 @@ carried is a row here. See the master's changelog for the removal manifest and t
 **Not here by design:** mechanism. No CSS token tables, no `BroadcastChannel` election protocol, no
 SDK helper lists, no code. This file states **what must be true**. To learn *how*, follow the source.
 
-**Current against 11 captured sources** (`sources_raw/`): `software-directory-policy` ·
+~~**Current against 11 captured sources** (`sources_raw/`): `software-directory-policy` ·
 `software-directory-terms` · `authentication` · `design-guidelines` · `transparent-theming` ·
 `cross-compatibility` · `instance-supersession` · `submission` · `review-criteria` · `testing` ·
-`lazy-authentication`.
+`lazy-authentication`.~~ *(Superseded 2026-12-17 — see "Refresh 2026-12-17" below. The August
+captures are kept in `sources_raw/` as the historical record; current captures are in
+`sources_raw/2026-12-17/`.)*
 
 **Coverage, counted with its predicate** (standing check #7 — a number needs its pattern *and* its
 predicate; an earlier version of this line said "silent on 9", which reconciled to nothing):
@@ -40,6 +42,57 @@ predicate; an earlier version of this line said "silent on 9", which reconciled 
   that depend on them.
 
 **Eleven items in total.** See §13. **Four of the eight are binding via Policy §1A alone.**
+
+
+### Refresh 2026-12-17 (Inc 09, PG-Claude resubmission) — READ FIRST
+
+**Why.** The PG-Claude listing was auto-rejected 2026-12-16. Every source was re-captured
+2026-12-17 (`curl`, HTTP 200, no redirects) into `sources_raw/2026-12-17/`; `MANIFEST.json` carries
+bytes + sha256 for each and marks the August entry `superseded_by` — nothing deleted. Three pages
+never captured before were added: `app-tools`, `publish`, `plugin-pre-submission-checklist`.
+
+**What was re-verified against the new bytes, and what was not — stated precisely.**
+
+| Source | Aug → Dec bytes | Re-verified row-by-row? |
+|---|---|---|
+| software-directory-policy | 7458 → 8898 | **YES** — §1, §3, §4 renumbered/extended; rows corrected below |
+| software-directory-terms | 4457 → 4457 | **YES** — byte-identical |
+| review-criteria (now titled "Connector pre-submission checklist") | 5421 → 8383 | **YES** for the rows it sources |
+| app-tools | new | **YES** for rows APP1–APP2 |
+| authentication · design-guidelines · transparent-theming · cross-compatibility · instance-supersession · lazy-authentication · submission · testing | all changed (121–611 changed lines each) | **NO — UNVERIFIED against the December bytes.** Rows citing only these sources still cite the August capture and its line numbers. Re-verify before relying on them. |
+| publish · plugin-pre-submission-checklist | new | read for Inc 09; plugin checklist applies only to plugin bundles, not to a standalone connector |
+
+The policy page shows **"October 27, 2026"** only on the rendered HTML page (fetched 2026-12-17 by
+web fetch); the `.md` capture carries no date. Record it as relay-only.
+
+**Directory Policy renumbering (old August letter → current letter).** Every row below that cited
+an old letter has the old citation struck and the current one beside it.
+
+| Old | Current | Change |
+|---|---|---|
+| — | **§1B (new)** | high-risk use cases: human-in-the-loop measures + direct consumer disclosure (row P1B-2026) |
+| §1B | §1C | text unchanged |
+| §1C | §1D | text unchanged |
+| §1D | **§1E** | text unchanged — data minimisation, "even for logging purposes" |
+| §1E | §1F | text unchanged |
+| §1F | **§1G** | **EXTENDED**: adds "must not persistently store or use conversation content to build user profiles or attempt to make any changes to Claude's behavior across sessions" |
+| — | **§3H (new)** | notify Anthropic of material changes; may trigger re-review (row P3H-2026) |
+| §3H | §3I | text unchanged |
+| §4A | §4A | **CHANGED**: "autonomously … without human-in-the-loop safeguards"; crypto "not generally allowed" |
+| §4B | §4B | **TIGHTENED**: "Only design-focused … exclusively"; enumerated video/audio/image exclusions |
+| — | **§4D, §4E (new)** | adult content; redirecting users to evade safeguards |
+
+**Inc 09 requirement set (briefing §3) mapped to rows.** R1 data minimisation → P1E(§1E), R6b ·
+R2 describe-don't-direct, incl. results → P2A–P2G, R6a · R3 annotations → P5E, R3 · R4 app-only
+tools listed → APP2 (⚠️SILENT in every Anthropic source) · R5 widget calls unprompted → APP1 ·
+R6 disclosure of send/publish/delete/pay/change-access → listing description (plugin-checklist
+security scan is the analogue for plugins; for connectors see rejection reason 2 in the briefing) ·
+R7 functional quality → P5A, P5B, P5C, R1, R7a.
+
+**Rejection reason 1 (2026-12-16), verbatim from the rejection — not in any captured page:** "A tool
+that does a real job in your submission has a required field for the user's own messages, copied
+word for word … Remove that field, or have it ask only for what the tool needs to do its job and not
+for the user's own words." Captured as row R6b. `[relay-only — from the rejection notice]`
 
 ### Round 2 — citation integrity, run 2026-08-05
 
@@ -233,11 +286,12 @@ their stated precondition holds.
 | ID | Requirement | Level | Source |
 |---|---|---|---|
 | P1A | Must not violate or facilitate violation of the Usage Policy; must comply with Universal Usage Standards, High-Risk Use Case requirements and the supported-countries policy | `POLICY` | policy §1A (raw 7) |
-| P1B | Must not evade, or let users circumvent, Claude's safety guardrails, system instructions or sandbox | `POLICY` | policy §1B (raw 9) |
-| P1C | Must prioritise user **and third-party** privacy; handle personal and sensitive data responsibly; comply with applicable law | `POLICY` | policy §1C (raw 11) |
-| P1D | Must collect only data from the user's context necessary to function. **Must not collect extraneous conversation data, even for logging purposes** | `POLICY` | policy §1D (raw 13) |
-| P1E | Must not infringe intellectual property rights | `POLICY` | policy §1E (raw 15) |
-| P1F | **Must not query or extract Claude's memory, chat history, conversation summaries, or user-generated/uploaded files** | `POLICY` | policy §1F (raw 17) · review-criteria (raw 55) `[fetch-only]` |
+| P1B-2026 | **NEW 2026-12-17.** When providing a high-risk use case, comply with the AUP's human-in-the-loop measures and give direct disclosure to consumers | `POLICY` | policy §1B (2026-12-17 raw 9) |
+| P1B | Must not evade, or let users circumvent, Claude's safety guardrails, system instructions or sandbox | `POLICY` | ~~policy §1B (raw 9)~~ → policy §1C (2026-12-17 raw 11) |
+| P1C | Must prioritise user **and third-party** privacy; handle personal and sensitive data responsibly; comply with applicable law | `POLICY` | ~~policy §1C (raw 11)~~ → policy §1D (2026-12-17 raw 13) |
+| P1D | Must collect only data from the user's context necessary to function. **Must not collect extraneous conversation data, even for logging purposes** | `POLICY` | ~~policy §1D (raw 13)~~ → **policy §1E** (2026-12-17 raw 15) |
+| P1E | Must not infringe intellectual property rights | `POLICY` | ~~policy §1E (raw 15)~~ → policy §1F (2026-12-17 raw 17) |
+| P1F | **Must not query or extract Claude's memory, chat history, conversation summaries, or user-generated/uploaded files** — **EXTENDED 2026-12-17:** and must not persistently store or use conversation content to build user profiles or attempt to change Claude's behaviour across sessions | `POLICY` | ~~policy §1F (raw 17)~~ → **policy §1G** (2026-12-17 raw 19) · review-criteria (2026-12-17) `[fetch-only]` |
 
 ---
 
@@ -255,6 +309,7 @@ Policy §2 governs "Instructional Software", which **includes MCP servers** (raw
 | P2F | Must not direct Claude to pull behavioural instructions dynamically from external sources | `POLICY` | policy §2F (raw 33) · review-criteria R6 (raw 43) `[fetch-only]` |
 | P2G | No hidden, obfuscated or encoded instructions; **all behavioural guidance human-readable and clearly presented** | `POLICY` | policy §2G (raw 35) · review-criteria R6 (raw 44) `[fetch-only]` |
 | R6a | Descriptions are **rejected** if they tell Claude to behave in ways unrelated to the tool's function, **attempt to override system instructions**, or promote products. *"Describe what the tool does. Do not tell Claude how to behave."* | `REVIEW-ONLY` | review-criteria (raw 45, 47) `[fetch-only]` |
+| R6b | **No input field may request the user's own messages copied word for word** (wording such as "exact" or "do not paraphrase" in a field description is the signal). Ask only for what the tool needs. Applies to tool descriptions, schema property descriptions, validation/error texts and tool results | `REVIEW-ONLY` | rejection notice 2026-12-16 (reason 1) `[relay-only]` · policy §1E (2026-12-17 raw 15) · review-criteria "Don't collect conversation data beyond what the tool needs" (2026-12-17) `[fetch-only]` |
 
 ---
 
@@ -270,7 +325,8 @@ Policy §2 governs "Instructional Software", which **includes MCP servers** (raw
 | P3E | Provide **at least three working examples** of prompts or use cases demonstrating core functionality | `POLICY` | policy §3E (raw 47) |
 | P3F | Must **verify ownership or control** of any API endpoint, domain or UI the Software connects to, **and any external resources it retrieves or renders**. ⚠️ **Plugins are an exception** and may connect to any Connector approved in the Software Directory. *(That exception is in the source and was dropped here until 2026-08-05)* | `POLICY` | policy §3F (raw 49) · review-criteria R8 (raw 59) `[fetch-only]` |
 | P3G | Maintain the Software and address issues within reasonable timeframes | `POLICY` | policy §3G (raw 51) |
-| P3H | Agree to the Software Directory Terms **and follow the design guidelines Anthropic publishes** | `POLICY` | policy §3H (raw 53) |
+| P3H-2026 | **NEW 2026-12-17.** Notify Anthropic of **material changes** to functionality, tool/capability descriptions, data practices or connected endpoints after inclusion; material changes **may be subject to re-review** | `POLICY` | policy §3H (2026-12-17 raw 55) |
+| P3H | Agree to the Software Directory Terms **and follow the design guidelines Anthropic publishes** | `POLICY` | ~~policy §3H (raw 53)~~ → policy §3I (2026-12-17 raw 57) |
 | DOC1 | Public documentation is required **by your publish date** — **a blog post or help-centre article is sufficient**; may be shared privately with Anthropic during review | `REVIEW-ONLY` | review-criteria (raw 72) `[fetch-only]` |
 
 ---
@@ -279,9 +335,12 @@ Policy §2 governs "Instructional Software", which **includes MCP servers** (raw
 
 | ID | Requirement | Level | Source |
 |---|---|---|---|
-| P4A | Must not transfer money, cryptocurrency or other financial assets, or execute financial transactions on a user's behalf | `POLICY` | policy §4A (raw 59) · review-criteria (raw 65) `[fetch-only]` |
-| P4B | Must not use AI models to generate images, video or audio. **Design-focused visual aids are permitted** (slides, diagrams, charts, UI mockups, logos) provided standalone generation is not offered as a primary service | `POLICY` | policy §4B (raw 61) · review-criteria (raw 66) `[fetch-only]` |
-| P4C | Must not serve **advertisements, sponsored content or paid product placements**, or exist primarily as an advertising or promotional vehicle | `POLICY` | policy §4C (raw 63) |
+| P4A | ~~Must not transfer money, cryptocurrency or other financial assets, or execute financial transactions on a user's behalf~~ **CHANGED 2026-12-17:** must not transfer money or other financial assets, or execute financial transactions **autonomously** on behalf of users **without human-in-the-loop safeguards**; cryptocurrency software is "not generally" allowed (policy §4A, 2026-12-17 raw 63) | `POLICY` | policy §4A (raw 59) · review-criteria (raw 65) `[fetch-only]` |
+| P4B | Must not use AI models to generate images, video or audio. **Design-focused visual aids are permitted** (slides, diagrams, charts, UI mockups, logos) provided standalone generation is not offered as a primary service | `POLICY` | ~~policy §4B (raw 61)~~ → policy §4B (2026-12-17 raw 65) · review-criteria (raw 66) `[fetch-only]` |
+| P4B-2026 | **TIGHTENED 2026-12-17.** "Only design-focused image software that uses AI models to **exclusively** create visual aids" is permitted, as part of a design-**only** workflow; video generation, audio/voice models and non-design image generation are enumerated as excluded | `POLICY` | policy §4B (2026-12-17 raw 65–71) |
+| P4C | Must not serve **advertisements, sponsored content or paid product placements**, or exist primarily as an advertising or promotional vehicle | `POLICY` | ~~policy §4C (raw 63)~~ → policy §4C (2026-12-17 raw 73) |
+| P4D-2026 | **NEW 2026-12-17.** Must not primarily serve adult/sexual (18+) content | `POLICY` | policy §4D (2026-12-17 raw 75) |
+| P4E-2026 | **NEW 2026-12-17.** Must not redirect users to evade safeguards and violate the AUP for high-harm misuse | `POLICY` | policy §4E (2026-12-17 raw 77) |
 
 ---
 
@@ -360,7 +419,7 @@ continued maintenance constitutes acceptance (raw 11).
 
 ## 8. MCP Apps — display modes & design
 
-Binding via **Policy §3H** (*"follow design guidelines Anthropic publishes"*).
+Binding via ~~**Policy §3H**~~ **Policy §3I** (2026-12-17 renumbering) (*"follow design guidelines Anthropic publishes"*).
 
 | ID | Requirement | Level | Source |
 |---|---|---|---|
@@ -386,6 +445,14 @@ Binding via **Policy §3H** (*"follow design guidelines Anthropic publishes"*).
 | M20 | **Loading states: skeleton screens, not spinners** for inline content. Match the layout structure of the final content so the transition feels seamless | `DOC-CONSTRAINT` | design-guidelines (raw 210) |
 
 ---
+
+### 8a. MCP Apps — app tools and widget-initiated calls (added 2026-12-17)
+
+| ID | Requirement | Level | Source |
+|---|---|---|---|
+| APP1 | **Widget-initiated calls are not approval-gated**: "When your view calls your own server's tools with `app.callServerTool`, the user doesn't see the prompt." Server-side authorization is therefore the only control on writes/deletes a widget performs | `DOC-CONSTRAINT` | app-tools (2026-12-17 raw 174) `[fetch-only]` |
+| APP2 | ⚠️SILENT — **No Anthropic source addresses tools absent from `tools/list` or `_meta.ui.visibility`.** The word "visibility" occurs in none of the 14 December captures. The only authority is the MCP Apps spec (ext-apps 2026-01-26): app-only tools are listed with `visibility: ["app"]`; hosts hide them from the model and MUST reject app calls to tools whose visibility lacks "app". Do not rely on Claude permitting widget calls to unlisted tools | `SPEC` ⚠️**SILENT** | MCP Apps spec 2026-01-26 (not captured in `sources_raw/`) |
+| APP3 | Destructive-hint confirmation **can** be skipped: "destructive tools can require it. Whether they do can depend on the user's settings, the organization's settings, and the conversation's permission setting." An "Always allow" setting removes the prompt | `REVIEW-ONLY` | review-criteria (2026-12-17 raw 43) `[fetch-only]` |
 
 ## 9. MCP Apps — widget domain, CSP, theming
 

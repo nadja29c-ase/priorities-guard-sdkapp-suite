@@ -10,6 +10,13 @@ never in the shared files — and the override mechanism must only ever touch
 `description` strings, never silently diverge from the shared schema's
 actual validation rules (type, enum, required, pattern, additionalProperties,
 minLength/maxLength, items).
+
+Inc 09 (2026-12-17): the "descriptions only" invariant no longer holds for
+create_priority, whose Claude schema REMOVES the verbatim properties (Directory
+Policy 1.E; listing rejection 2026-12-16). It is replaced by a stronger
+invariant — test_claude_schemas_cannot_drift_from_shared_validation in
+test_inc09_claude_surface.py — which covers every listed tool and allows a
+property to be absent only via a declared removal map.
 """
 
 import copy
@@ -33,43 +40,25 @@ def _without_description(node):
 
 @pytest.mark.asyncio
 async def test_claude_tools_match_shared_public_visibility_set():
-    """Claude's advertised tool set is exactly the shared registry's public tools — no more, no fewer."""
-    from mcp_server.priority_guardian.tools import TOOL_REGISTRY
-    from mcp_server.priority_guardian_claude.tools_list_dupl import list_tools_for_claude
+    """Claude's advertised tool set is exactly the declared Claude surface (Inc 09).
 
-    shared_public = {name for name, td in TOOL_REGISTRY.items() if td.visibility == "public"}
-    claude_names = {t.name for t in await list_tools_for_claude()}
-
-    assert claude_names == shared_public
-
-
-@pytest.mark.asyncio
-async def test_schema_patches_change_only_description():
-    """For every patched schema property, every key except `description` matches the
-    shared registry's schema exactly — type, enum, required-ness (minLength/maxLength),
-    pattern, and any nested `items` contract."""
+    Was: "exactly the shared registry's public tools". Inc 09 decouples the Claude
+    surface from the shared `visibility` field: app-only widget tools are now listed
+    (MCP Apps visibility ["app"]), inspect_adapt and record_widget_diagnostic are not.
+    """
     from mcp_server.priority_guardian.tools import TOOL_REGISTRY
     from mcp_server.priority_guardian_claude.tools_list_dupl import (
         list_tools_for_claude,
-        _CLAUDE_SCHEMA_DESCRIPTION_PATCHES,
+        CLAUDE_CALLABLE_TOOL_NAMES,
+        CLAUDE_EXCLUDED_TOOL_NAMES,
     )
 
-    claude_tools = {t.name: t for t in await list_tools_for_claude()}
+    claude_names = {t.name for t in await list_tools_for_claude()}
 
-    for tool_name, patches in _CLAUDE_SCHEMA_DESCRIPTION_PATCHES.items():
-        shared_schema = TOOL_REGISTRY[tool_name].input_schema
-        claude_schema = claude_tools[tool_name].inputSchema
-
-        for path in patches:
-            shared_node = _get_at_path(shared_schema, path)
-            claude_node = _get_at_path(claude_schema, path)
-
-            assert claude_node["description"] != shared_node.get("description"), (
-                f"{tool_name}{path}: description was not actually overridden"
-            )
-            assert _without_description(shared_node) == _without_description(claude_node), (
-                f"{tool_name}{path}: a non-description key diverged from the shared schema"
-            )
+    assert claude_names == set(CLAUDE_CALLABLE_TOOL_NAMES)
+    # Every registry tool is classified exactly once — a new shared tool can't slip
+    # onto (or off) the Claude surface without a decision here.
+    assert set(TOOL_REGISTRY) == set(CLAUDE_CALLABLE_TOOL_NAMES) | set(CLAUDE_EXCLUDED_TOOL_NAMES)
 
 
 @pytest.mark.asyncio
@@ -124,7 +113,6 @@ async def test_description_overrides_drop_coaching_markers_for_claude():
     forbidden_markers = {
         "create_priority": ["coaching register", "warm and acknowledging", "empathically"],
         "onboarding_calendar_setup": ["empathically", "Example for empathic tone"],
-        "inspect_adapt": ["ONE question at a time", "NEVER exceed"],
         "get_priority_events": ["IMMEDIATELY call"],
         "render_weekly_report": ["immediately call"],
     }
@@ -209,8 +197,9 @@ async def test_no_residual_conversational_verbs_in_claude_surface():
 
 @pytest.mark.asyncio
 async def test_non_overridden_tools_are_byte_identical_to_shared():
-    """Tools with no entry in _CLAUDE_DESCRIPTION_OVERRIDES get the shared registry's
-    description verbatim — no silent divergence for tools nobody meant to change."""
+    """Listed tools with no entry in _CLAUDE_DESCRIPTION_OVERRIDES get the shared registry's
+    description unchanged — no silent divergence for tools nobody meant to change.
+    (Inc 09: iterates the Claude surface, which now includes the app-only widget tools.)"""
     from mcp_server.priority_guardian.tools import TOOL_REGISTRY
     from mcp_server.priority_guardian_claude.tools_list_dupl import (
         list_tools_for_claude,
@@ -220,7 +209,10 @@ async def test_non_overridden_tools_are_byte_identical_to_shared():
     claude_tools = {t.name: t for t in await list_tools_for_claude()}
     overridden = set(_CLAUDE_DESCRIPTION_OVERRIDES)
 
-    for name, tool_def in TOOL_REGISTRY.items():
-        if tool_def.visibility != "public" or name in overridden:
+    checked = 0
+    for name, tool in claude_tools.items():
+        if name in overridden:
             continue
-        assert claude_tools[name].description == tool_def.description
+        assert tool.description == TOOL_REGISTRY[name].description
+        checked += 1
+    assert checked > 0

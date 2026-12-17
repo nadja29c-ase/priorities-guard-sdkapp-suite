@@ -36,9 +36,18 @@ from mcp_server.priority_guardian_claude.response_adapter_dupl import (
     adapt_tool_result,
     adapt_widget_tool_meta,
 )
+from mcp_server.priority_guardian_claude.tools_list_dupl import CLAUDE_CALLABLE_TOOL_NAMES
+from mcp_server.priority_guardian_claude.create_priority_claude import (
+    handle_claude as _create_priority_claude_handle,
+)
 
 # Tools that render the widget (need _meta.ui in tool result)
 _WIDGET_TOOL_NAMES = {"get_priorities", "render_weekly_report", "create_priority"}
+
+# Inc 09 (W1): Claude-specific handlers that replace the shared handler on this surface.
+_CLAUDE_HANDLER_OVERRIDES = {
+    "create_priority": _create_priority_claude_handle,
+}
 
 logger = structlog.get_logger(__name__)
 
@@ -76,8 +85,12 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
                 tool_name=name,
                 argument_keys=list(arguments.keys()))
 
-    # Step 2: Look up tool in registry
-    tool = get_tool(name)
+    # Step 2: Look up tool — only names on the Claude surface are callable here.
+    # Inc 09 (W3): this used to resolve ANY TOOL_REGISTRY name, which made tools that
+    # are not part of the Claude surface (inspect_adapt, record_widget_diagnostic)
+    # callable through /mcp while absent from tools/list. Rejected before auth, with
+    # the same response as an unknown name, so the registry's contents are not probeable.
+    tool = get_tool(name) if name in CLAUDE_CALLABLE_TOOL_NAMES else None
     if tool is None:
         logger.warning("tool.dispatch.unknown", tool_name=name)
         return mcp_types.CallToolResult(
@@ -138,7 +151,8 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
 
     start_tool = time.perf_counter()
     try:
-        result = await tool.handle(user_id, correlation_id, arguments)
+        handler = _CLAUDE_HANDLER_OVERRIDES.get(name, tool.handle)
+        result = await handler(user_id, correlation_id, arguments)
 
         # Runtime type guard: ensure handler returned CallToolResult
         if not isinstance(result, mcp_types.CallToolResult):
@@ -156,8 +170,9 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
                 isError=True,
             )
 
-        # Adapt result for Claude (move assistant_guidance to content)
-        result = adapt_tool_result(result)
+        # Adapt result for Claude: shared assistant_guidance is dropped and replaced by
+        # facts derived from structured fields (Inc 09 W4, see claude_result_facts.py).
+        result = adapt_tool_result(result, tool_name=name, arguments=arguments)
 
         # Add widget link for widget tools (triggers Claude to display dashboard widget)
         if name in _WIDGET_TOOL_NAMES:
