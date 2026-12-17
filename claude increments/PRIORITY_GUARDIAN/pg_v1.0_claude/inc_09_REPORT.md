@@ -9,7 +9,9 @@
 |---|---|---|
 | 0 | `166df34` | ChatGPT byte-identity baseline (captured at `83e22a0`, before any Inc 09 change) |
 | 1 | `0f457bd` | W1–W5 code, tests, W7 source re-capture + canonical doc |
-| 1-report | this file's commit | report + manual test script |
+| 1-report | `36cd2f1` | report + manual test script |
+| briefing | `e1ad139` | Inc 09 briefing |
+| 2 | `9ffa353` | review fixes F1 (delete-data description), F2 (D-b disconnect) |
 
 **ChatGPT surface:** byte-identical to the `166df34` baseline after round 1 —
 `tests/unit/mcp_pg/test_chatgpt_surface_unchanged.py` passes (tools/list for all 20 tools + 34
@@ -39,7 +41,7 @@ content, or makes payments.
 | Tool (title) | Who calls it | Annotations (ro / destr / openWorld) | What it does, plainly | Send | Publish | Delete | Pay | Change access | External systems |
 |---|---|---|---|---|---|---|---|---|---|
 | Create Priority | Claude (model) | F / **T** / F | Creates one priority (name, type, keyword; deadline, or weekly hours + checkpoint + goal) | no | no | no | no | no | — |
-| Get Priorities | Claude + widget | F / **T** / T | Returns priorities, deliverables, goals, current-week hours, calendar status. Side effects: updates the calendar connection's last-used time; may create weekly snapshot rows | no | no | no | no | no | Google Calendar (read, current week) |
+| Get Priorities | Claude + widget | F / **T** / T | Returns priorities, deliverables, goals, current-week hours, calendar status. Side effects: updates the calendar connection's last-used time; may create weekly snapshot rows | no | no | no | no | no | Google Calendar (read, current week); may refresh PG's expired Google token (session maintenance, not an access change) |
 | Get Priority Events | Claude | T / F / T | Returns the current week's calendar events (titles, descriptions, times) for one priority | no | no | no | no | no | Google Calendar (read) |
 | Render Weekly Report | Claude | T / F / T | Returns the weekly time report; for the current week includes non-priority event titles/descriptions | no | no | no | no | no | Google Calendar (read) |
 | Get Patterns | Claude | T / F / F | Returns patterns computed from stored weekly snapshots | no | no | no | no | no | — |
@@ -55,7 +57,9 @@ content, or makes payments.
 | Update Goal | widget | F / T / F | Edits text / marks achieved | no | no | no | no | no | — |
 | Delete Goal | widget | F / T / F | Permanently deletes a goal | no | no | **YES** | no | no | — |
 | Connect Google Calendar | widget | F / T / T | Returns connection status, or a one-time link (priority-guard.com) to grant read access to Google Calendar | no | no | no | no | **YES** (starts granting calendar read access) | Google OAuth |
-| Disconnect Google Calendar | widget | F / T / T | Revokes PG's Google Calendar access; priorities kept | no | no | no (connection marked revoked; no data deleted) | no | **YES** (revokes Google token) | Google token revocation |
+| Disconnect Google Calendar | widget | F / T / T | **Revokes Priority Guardian's Google OAuth token at Google** (best-effort; `offboarding_router.py:107-117` → `revoke_google_access`), then marks the calendar connection revoked. Priorities and history are kept | no | no | no (no PG data deleted; connection marked revoked) | no | **YES** — revokes PG's access to the user's Google Calendar at Google | Google OAuth token revocation |
+
+**Google side effects, re-checked per row (round 2):** only Delete My Priority Guardian Data and Disconnect Google Calendar revoke PG's Google token; Connect Google Calendar starts a grant that the user completes on Google's consent screen. The calendar-reading tools (Get Priorities, Get Priority Events, Render Weekly Report, Onboarding Calendar Setup) only read events and may refresh an expired token (`google_token_management.py:200-204`). No other tool calls Google.
 
 Widget calls (`app.callServerTool`) show **no** approval prompt (app-tools page). Model calls to
 destructive tools can show Claude's prompt depending on the user's permission setting.
@@ -97,7 +101,7 @@ Shared code is unchanged; "action" is what Claude now sees.
 | render_weekly_report | weekly report; current week default; breakdown current week only | GET `/weekly-report`; `semantic_breakdown_unavailable` for past weeks | matches |
 | get_patterns | patterns; ≥4 completed weeks | GET `/patterns`; `INSUFFICIENT_WEEKS` branch | matches |
 | onboarding_calendar_setup | phase info + user data; requires priority + connected calendar | GET `/priorities`, GET `/weekly-report`; "isn't connected yet" / "Set up at least one priority" errors | matches |
-| delete_my_priority_guardian_data | deletes listed categories; revokes Google; keeps audit record + shared identity | POST `/delete-data` (`offboarding_service.py` user-filtered deletes); handler `deleted_categories` / `retained_categories` | matches |
+| delete_my_priority_guardian_data | deletes listed categories; revokes Google; keeps audit record + shared identity; **round 2:** approval wording now conditional on the user's permission setting (was an unconditional promise of a prompt — false under "Always allow") | POST `/delete-data` (`offboarding_service.py` user-filtered deletes); handler `deleted_categories` / `retained_categories` | matches |
 | add_priority | adds a priority | POST `/priorities` | matches |
 | update_priority | edits fields; keywords swap if taken | PUT `/priorities/{id}` — "3-step atomic swap" | matches |
 | **delete_priority** | ~~"Delete a priority and its deliverables"~~ → retires; keyword freed; deliverables/goals/history kept | DELETE `/priorities/{id}` — status `retired`, keyword cleared, nothing else removed | **was false — fixed (Claude override)** |
