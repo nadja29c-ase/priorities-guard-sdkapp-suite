@@ -1,0 +1,2972 @@
+{
+  "coverage": {
+    "add_deliverable": "success",
+    "add_goal": "success",
+    "add_priority": "success",
+    "connect_google_calendar": "success",
+    "create_priority__deadline_missing_date": "error",
+    "create_priority__deadline_ok": "success",
+    "create_priority__flexible_missing_goal_verbatim": "error",
+    "create_priority__flexible_ok": "success",
+    "create_priority__missing_name_verbatim": "error",
+    "create_priority__missing_type_verbatim": "error",
+    "delete_deliverable": "success",
+    "delete_goal": "success",
+    "delete_my_priority_guardian_data": "success",
+    "delete_priority": "success",
+    "delete_priority__no_confirm": "error",
+    "disconnect_google_calendar": "success",
+    "get_patterns": "success",
+    "get_priorities": "success",
+    "get_priority_events__P1": "success",
+    "get_priority_events__past_week": "error",
+    "inspect_adapt__missing_verbatim": "error",
+    "inspect_adapt__ok": "success",
+    "onboarding_calendar_setup__bad_phase": "error",
+    "onboarding_calendar_setup__first_weekly_report": "success",
+    "onboarding_calendar_setup__keyword_education": "success",
+    "onboarding_calendar_setup__reflection_setup": "success",
+    "record_widget_diagnostic": "success",
+    "render_weekly_report__breakdown": "success",
+    "render_weekly_report__current_week": "success",
+    "render_weekly_report__past_week": "success",
+    "unknown_tool": "error",
+    "update_deliverable": "success",
+    "update_goal": "success",
+    "update_priority": "success"
+  },
+  "list_tools": [
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Add Deliverable"
+      },
+      "description": "Add a deliverable to a deadline-driven priority (widget-only). Flexible priorities do not have deliverables.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Deliverable name (max 200 chars)",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "priority_id": {
+            "description": "Parent priority ID (UUID)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "add_deliverable",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Add Goal"
+      },
+      "description": "Add a goal to a flexible priority (widget-only). Max 3 goals per priority.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "priority_id": {
+            "description": "Parent priority ID (UUID)",
+            "type": "string"
+          },
+          "text": {
+            "description": "Goal text (max 200 chars)",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "add_goal",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Add Priority"
+      },
+      "description": "Add a new priority (widget-only, post-onboarding).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_keyword": {
+            "description": "Preferred keyword (optional). If not provided, next available is auto-assigned.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "checkpoint_date": {
+            "description": "Evaluation checkpoint (required for flexible type, ISO format)",
+            "format": "date",
+            "type": "string"
+          },
+          "deadline": {
+            "description": "Hard end date (required for deadline type, ISO format)",
+            "format": "date",
+            "type": "string"
+          },
+          "initial_goal_text": {
+            "description": "Initial goal text (required for flexible type)",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "name": {
+            "description": "Priority name (max 100 chars)",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "type": {
+            "description": "Priority type: deadline or flexible",
+            "enum": [
+              "deadline",
+              "flexible"
+            ],
+            "type": "string"
+          },
+          "weekly_hour_target": {
+            "description": "Hours per week target (required for flexible type)",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "type": "object"
+      },
+      "name": "add_priority",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Connect Google Calendar"
+      },
+      "description": "Check Google Calendar connection status. If not connected, returns a secure link to connect your Google Calendar.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "connect_google_calendar",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "openai/toolInvocation/invoked": "Here's your Priority Guardian dashboard.",
+        "openai/toolInvocation/invoking": "Setting up your priority...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html",
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Create Priority"
+      },
+      "description": "Creates ONE priority AT A TIME for guarding and progress tracking while onboarding the user. Call ONCE per priority — user sets up 1–3 priorities iteratively.\n\nCALL PRECONDITIONS — DO NOT CALL unless ALL are true:\n- user_priority_name_verbatim: non-empty, user's exact words\n- name: derived from verbatim, normalized for clarity\n- user_priority_type_verbatim: non-empty, user's exact words choosing deadline or flexible priority type.\n- type: derived from user's choice\n- For deadline: deadline date gathered from user\n- For flexible: weekly_hour_target, checkpoint_date, user_goal_verbatim, AND initial_goal_text all gathered from user\n\nDO NOT CALL this tool:\n- When the user is asking for advice on how to prioritize or manage tasks\n- When the user wants to plan, break down, or organize a project into tasks\n- When the user is asking a general productivity question\n\nPRIORITY CREATION PROTOCOL: Priority creation is a guided, conversational setup facilitated in a coaching register rather than a form fill; the tone is warm and acknowledging. Flow: Gather ONE field at a time → wait for user's response before asking the next question. NEVER ask for multiple fields in one message. NEVER call this tool until ALL required fields for one Priority are gathered and stored as verbatim.\n\nFIRST-TIME CONTEXT: If user has no existing priorities, open with something like this example (adapt naturally, do not copy verbatim):\n\n'Happy to help you set that up. We'll lock in your first priority together, and I'll walk you through how Priority Guardian works as we go.\n\nQuick overview: PG lets you anchor up to 3 priorities you want to protect time for. You stay flexible in how you plan your week — PG just tracks whether your calendar actually reflects what you said matters most.\n\nLet's start — what's the first priority you want to lock in?'\n\nThen begin the sequence.\n\nSequence: PRIORITY NAME → PRIORITY TYPE (explain deadline vs flexible, user chooses) → TYPE-SPECIFIC FIELDS → call tool with ALL data.\n",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_keyword": {
+            "description": "Preferred keyword (optional). Omit to auto-assign next available.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "checkpoint_date": {
+            "description": "ISO date (YYYY-MM-DD). Ask AFTER user_goal_verbatim. The date when user will evaluate whether their time investment is producing results against their goal. User can say a natural date like 'mid-March' or 'in 4 weeks' — convert to ISO format. Do NOT ask user for YYYY-MM-DD format. Typically ~1 month from now. Required when type=flexible.",
+            "type": "string"
+          },
+          "deadline": {
+            "description": "ISO date (YYYY-MM-DD). The hard due date for this priority. User can say a natural date like 'end of March' or 'March 15th' — convert to ISO format. Do NOT ask user for YYYY-MM-DD format. Required when type=deadline.",
+            "type": "string"
+          },
+          "initial_goal_text": {
+            "description": "The concrete outcome user expects, derived from user_goal_verbatim. Normalized for clarity (max 200 chars). Required when type=flexible.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "name": {
+            "description": "Priority name derived from verbatim — normalized for clarity (max 100 chars). Do not invent specificity the user did not state.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "type": {
+            "description": "Priority type derived from user's verbatim choice. Map user's natural language to one of the enum values. Never ask the user to say 'deadline' or 'flexible' literally.",
+            "enum": [
+              "deadline",
+              "flexible"
+            ],
+            "type": "string"
+          },
+          "user_goal_verbatim": {
+            "description": "Copy-paste user's exact words for their 1-month goal. Ask BEFORE checkpoint_date. Explain why: hours alone don't tell you if you're making progress. A concrete goal turns time investment into something measurable. Ask: 'What would success look like in about a month? One sentence — specific enough that you'll know whether it happened.' Must be non-empty. Required when type=flexible.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "user_priority_name_verbatim": {
+            "description": "Copy-paste user's exact words for their priority. Must be non-empty.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "user_priority_type_verbatim": {
+            "description": "Copy-paste user's words that reveal their priority type. NEVER ask user to say 'deadline' or 'flexible' literally — ask in natural terms and capture their natural language response. Explain the difference before asking:\n- Deadline = non-negotiable external end date + concrete deliverables to ship. PG tracks what gets delivered by when.\n- Flexible = ongoing commitment where consistent time investment matters. PG tracks weekly hours + a 1-month goal.\nA date alone does NOT mean deadline — probe whether it's a hard external constraint or an aspirational target. If unsure, suggest flexible: it gives weekly structure and monthly checkpoints without artificial pressure.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "weekly_hour_target": {
+            "description": "Hours per week commitment. Required when type=flexible. Explain why this is necessary and how it will be used for progress tracking.",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "user_priority_name_verbatim",
+          "name",
+          "user_priority_type_verbatim",
+          "type"
+        ],
+        "type": "object"
+      },
+      "name": "create_priority",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete Deliverable"
+      },
+      "description": "Delete a deliverable (widget-only, requires confirmation).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "description": "Must be true to confirm deletion",
+            "type": "boolean"
+          },
+          "deliverable_id": {
+            "description": "Deliverable ID (UUID)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deliverable_id",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "name": "delete_deliverable",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete Goal"
+      },
+      "description": "Delete a goal from a priority (widget-only).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "description": "Set to true to confirm deletion",
+            "type": "boolean"
+          },
+          "goal_id": {
+            "description": "Goal ID (UUID)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "name": "delete_goal",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/toolInvocation/invoked": "Done.",
+        "openai/toolInvocation/invoking": "Processing...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Delete My Priority Guardian Data"
+      },
+      "description": "Permanently deletes the user's Priority Guardian data. This cannot be undone.\n\nWHAT IT DELETES:\n- Priorities, their goals and deliverables\n- Weekly progress snapshots and tracking history\n- The Google Calendar connection (access is revoked at Google)\n- Priority Guardian authorization data\n\nWHAT IT DOES NOT DELETE:\n- A limited security audit record, retained up to 90 days\n- Data belonging to other Priority Guard apps\n\nBEFORE CALLING: Confirm with the user what will be deleted, in the terms above. Only call after they confirm. The user will also see the platform's own confirmation prompt.\n\nCall this tool:\n- When the user explicitly asks to delete their Priority Guardian data, priorities, or tracking history\n\nDo NOT call this tool:\n- To delete a single priority — that is a different operation\n- When the user wants to disconnect Google Calendar but keep their priorities\n- When the user asks to delete their whole account across all Priority Guard apps. This tool only removes Priority Guardian data; direct them to support for anything wider.\n- To 'reset' or 'start over' without the user understanding the data is gone permanently",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "delete_my_priority_guardian_data",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete Priority"
+      },
+      "description": "Delete a priority and its deliverables (widget-only, requires confirmation).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "description": "Must be true to confirm deletion",
+            "type": "boolean"
+          },
+          "priority_id": {
+            "description": "Priority ID (UUID)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority_id",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "name": "delete_priority",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Disconnect Google Calendar"
+      },
+      "description": "Disconnect Google Calendar and revoke access tokens. No data is deleted — you can reconnect anytime. Requires confirmation to proceed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "description": "Must be true to confirm disconnection",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "disconnect_google_calendar",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/toolInvocation/invoked": "Here's what I found in your history.",
+        "openai/toolInvocation/invoking": "Analyzing your tracking patterns...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get Patterns"
+      },
+      "description": "Returns behavioral patterns detected from user's priority tracking history. Patterns include consistency streaks, low-investment detection (for flexible priorities, or deadline priorities when the deadline is approaching), priority switching frequency, and priority protection under calendar pressure. Requires at least 4 weeks of tracking data.\n\nCall this tool:\n- During weekly reflection after presenting the weekly report\n- When the user asks \"any trends?\", \"what patterns do you see?\"\n- When the user asks about their tracking behavior over time\n\nDo NOT call this tool:\n- During onboarding (not enough data)\n- When the user is doing CRUD operations on priorities\n- If you already called it in this conversation and data hasn't changed",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_patterns",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "openai/toolInvocation/invoked": "Here's your Priority Guardian dashboard.",
+        "openai/toolInvocation/invoking": "Loading your priorities...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html",
+          "visibility": [
+            "model",
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Get Priorities"
+      },
+      "description": "Get user's saved and guarded goals/priorities and their progress. This call also updates the calendar connection's last-used record and may create a weekly tracking snapshot.\n\nCall this tool:\n- When the user asks to see their guarded/saved priorities or dashboard\n- When the user wants to check their progress or time tracking\n\nDo NOT call this tool:\n- When the user is asking for advice on how to prioritize or what to work on\n- When the user wants to plan, break down, or organize tasks or projects\n- When the user is asking a general or specific productivity question",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_priorities",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/toolInvocation/invoked": "Events retrieved.",
+        "openai/toolInvocation/invoking": "Fetching priority events...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Get Priority Events"
+      },
+      "description": "Fetch calendar events for a specific priority to enable a breakdown chart.\n\nCall this tool ONLY when the user asks to break down or analyse their time within a single priority (e.g. \"break down my P1 time\", \"what's in my P2 this week?\").\n\nAfter calling this tool, read the priorityEvents and IMMEDIATELY call render_weekly_report with semantic_groupings and semantic_target to render the chart. Do NOT call this tool for the initial weekly report — use render_weekly_report directly.\nDo NOT call this tool for past weeks (no event data available).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "semantic_target": {
+            "description": "Priority keyword to fetch events for. Returns priorityEvents from which semantic_groupings are derived. After reading the events, IMMEDIATELY call render_weekly_report with semantic_groupings and semantic_target to render the breakdown chart. No user confirmation needed.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "week_start": {
+            "description": "Monday of the target week (ISO date: YYYY-MM-DD). Must be a Monday. If omitted, returns current week.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "semantic_target"
+        ],
+        "type": "object"
+      },
+      "name": "get_priority_events",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/toolInvocation/invoked": "Action steps confirmed.",
+        "openai/toolInvocation/invoking": "Recording your action steps...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Inspect Adapt"
+      },
+      "description": "Guide the user through an inspect & adapt reflection and confirm their action steps.\nCall this tool ONCE after facilitating the full reflection conversation.\n\nCALL PRECONDITIONS — DO NOT CALL unless ALL are true:\n- user_reflection_verbatim: non-empty, user's exact words for each reflection item\n- user_action_verbatim: non-empty, user's exact words for each action step\n- derived_from_id: each action step links to a reflection item\n\nCall this tool:\n- When user wants to reflect on their week, says \"reflect\", \"reflection\", \"what worked\", \"what didn't work\", \"inspect and adapt\"\n- When user says \"yes\" to the reflection nudge from the weekly report\n- When user asks \"what should I do differently next week?\"\n\nINSPECT & ADAPT PROTOCOL: This reflection follows a structured facilitation protocol rather than an open-ended coaching conversation. It intentionally does not diagnose root causes, teach coaching frameworks, probe strategic alignment, or propose actions the user did not imply. The protocol asks ONE question at a time. After the user answers, continue to the next step of the protocol rather than extending the discussion with additional probing. The entire reflection completes in 4-6 exchanges: opening question → get specific (1-2 exchanges) → what to keep/change → user names action steps → call this tool. NEVER exceed 6 exchanges before calling this tool.\n\nAfter this tool returns successfully, mention the user can schedule these as calendar events.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_steps": {
+            "description": "1-3 action steps for next week. Each must link to a reflection item by id.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "derived_from_id": {
+                  "description": "The 'id' of the reflection item this action connects to (e.g., 'r1').",
+                  "type": "string"
+                },
+                "user_action_verbatim": {
+                  "description": "The final action-step wording confirmed by the user. It may reflect clarification completed before the tool call; once confirmed, pass it unchanged. Must be non-empty.",
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "user_action_verbatim",
+                "derived_from_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "reflection_items": {
+            "description": "1-3 specific behaviors, rituals, or decisions the user named during reflection.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "description": "Stable identifier for this reflection item. Use 'r1', 'r2', 'r3'. Referenced by action_steps.derived_from_id.",
+                  "type": "string"
+                },
+                "user_reflection_verbatim": {
+                  "description": "User's exact words. Must be non-empty. To gather: pick ONE opening question based on context — progress visible: 'What specifically helped — a routine, a decision, a boundary you held?' priorities behind: 'What got in the way — what actually happened?' Mixed: default to obstacle lens. This reflection is procedural rather than conversational — it captures what the user said rather than advising on it. If vague, ONE follow-up to get specific. If specific, move forward immediately.",
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "user_reflection_verbatim"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "reflection_items",
+          "action_steps"
+        ],
+        "type": "object"
+      },
+      "name": "inspect_adapt",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/toolInvocation/invoked": "Here's your tracking guide.",
+        "openai/toolInvocation/invoking": "Walking you through tracking setup...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "model"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Onboarding Calendar Setup"
+      },
+      "description": "Walk the user through how Priority Guardian tracks time using your Google Calendar. If permitted, this reads calendar events and priorities to show based on real calendar data how progress tracking works.\n\nThis tool provides the educational content and user-specific data you need to teach the user how Priority Guardian tracks their time. You cannot explain the tracking mechanism correctly without calling this tool — it returns the user's real priorities, keywords, calendar data, and step-by-step guidance for each phase.\n\nCall this tool ONLY after the user has set up their priorities AND connected Google Calendar via the dashboard. NEVER call this for returning users who have already completed onboarding.\nIf calendar is not connected, do NOT call this tool — instead guide user to connect via the full dashboard first. ALWAYS follow the flow of this tool.\n\nFLOW: Call this tool THREE TIMES in sequence — once per phase (keyword_education → first_weekly_report → reflection_setup). Each call returns guidance for that step and tells you which phase to call next. Wait for user action between phases.\n\nCALENDAR SETUP PROTOCOL: This walkthrough is a paced, three-phase conversation rather than a checklist. Follow the FLOW described above, and use the assistant_guidance returned from each phase to drive the conversation empathically. This setup intentionally does not compute or comment on pacing, status, or whether the user is on track or behind — it presents the numbers and lets the user draw their own conclusions.\nExample for empathic tone: 'So your first priority is Ship V1.0 PG with keyword P1 — that means if you have a calendar event like a backend implementation session, just pop P1 somewhere in the title. P1: Backend implementation, Backend implementation P1, doesn't matter. PG picks it up either way.'\n",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "phase": {
+            "description": "Which phase of onboarding step 2 to execute. Must be called in sequence: keyword_education first, then first_weekly_report after user adds keywords to event titles, then reflection_setup after user sees snapshot.",
+            "enum": [
+              "keyword_education",
+              "first_weekly_report",
+              "reflection_setup"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase"
+        ],
+        "type": "object"
+      },
+      "name": "onboarding_calendar_setup",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Record Widget Diagnostic"
+      },
+      "description": "Record a diagnostic event from the widget. Private widget-only tool — the model never sees or calls this. Used for production debugging of widget runtime behavior.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "description": "Event-specific structured data. Serialized form must not exceed 2048 bytes.",
+            "type": "object"
+          },
+          "event": {
+            "description": "Event name, e.g. 'mount', 'displayMode.change', 'set_globals'",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ts": {
+            "description": "Client-side timestamp (ms since epoch)",
+            "type": "integer"
+          },
+          "ua": {
+            "description": "User agent string",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "type": "object"
+      },
+      "name": "record_widget_diagnostic",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "openai/toolInvocation/invoked": "Here's your weekly time allocation.",
+        "openai/toolInvocation/invoking": "Generating your weekly report...",
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html",
+          "visibility": [
+            "model",
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": null,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Render Weekly Report"
+      },
+      "description": "Get your weekly report showing time invested in each priority, rendered as a pie chart.\n\nCall this tool:\n- When the user asks about their week, progress, or hours\n- When the user says \"how did I do?\", \"show my report\", \"weekly summary\"\n- At the start of a reflection or check-in conversation\n- After calling get_priority_events: immediately call this tool with semantic_groupings and semantic_target to render the P1/P2/P3 breakdown chart\n\nDo NOT call this tool:\n- During onboarding or priority setup\n- When the user is asking about patterns or trends over time (use get_patterns instead)\n- To fetch events for a breakdown — use get_priority_events first, then call this tool",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "semantic_groupings": {
+            "description": "Semantic categories for the target slice. When provided together with semantic_target, replaces that category's slice in the pie chart with these subcategory slices. For 'other' breakdown: pass after user confirms your proposed groupings. For priority breakdown (P1/P2/P3): pass immediately after calling get_priority_events — no user confirmation needed.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "category": {
+                  "description": "Category name (e.g., 'Client calls', 'Admin')",
+                  "type": "string"
+                },
+                "event_count": {
+                  "description": "Number of events in this category",
+                  "type": "integer"
+                },
+                "hours": {
+                  "description": "Hours spent in this category",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "category",
+                "hours",
+                "event_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "semantic_target": {
+            "description": "With semantic_groupings: replaces that category's slice in the chart with subcategory slices. For 'other', pass after user confirms your proposed groupings. For P1/P2/P3, pass immediately after calling get_priority_events — no user confirmation needed.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "other"
+            ],
+            "type": "string"
+          },
+          "week_start": {
+            "description": "Monday of the target week (ISO date: YYYY-MM-DD). Must be a Monday. If omitted, returns current week.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "render_weekly_report",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Deliverable"
+      },
+      "description": "Update a deliverable (toggle done or rename, widget-only).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "deliverable_id": {
+            "description": "Deliverable ID (UUID)",
+            "type": "string"
+          },
+          "done": {
+            "description": "New completion status",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "New deliverable name (max 200 chars)",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deliverable_id"
+        ],
+        "type": "object"
+      },
+      "name": "update_deliverable",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Goal"
+      },
+      "description": "Update a goal's text or achieved status (widget-only).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "achieved": {
+            "description": "Whether the goal is achieved",
+            "type": "boolean"
+          },
+          "goal_id": {
+            "description": "Goal ID (UUID)",
+            "type": "string"
+          },
+          "text": {
+            "description": "New goal text (max 200 chars)",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id"
+        ],
+        "type": "object"
+      },
+      "name": "update_goal",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "pg.access"
+            ],
+            "type": "oauth2"
+          }
+        ],
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": null,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Priority"
+      },
+      "description": "Update a priority's fields (widget-only). If the requested keyword is held by another active priority, they automatically swap keywords.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_keyword": {
+            "description": "Reassign keyword badge. If held by another priority, they swap.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "checkpoint_date": {
+            "description": "New checkpoint date (flexible type only, ISO format)",
+            "format": "date",
+            "type": "string"
+          },
+          "deadline": {
+            "description": "New deadline date (deadline type only, ISO format)",
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "description": "New priority name (max 100 chars)",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "priority_id": {
+            "description": "Priority ID (UUID)",
+            "type": "string"
+          },
+          "weekly_hour_target": {
+            "description": "New hours per week target (flexible type only)",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "priority_id"
+        ],
+        "type": "object"
+      },
+      "name": "update_priority",
+      "outputSchema": null,
+      "title": null
+    }
+  ],
+  "results": {
+    "add_deliverable": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Deliverable added.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Deliverable added. The dashboard shows the updated list.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "add_goal": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Goal added.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Goal added. The dashboard reflects the changes.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "add_priority": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Priority created with keyword P1.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Priority created with keyword P1. The dashboard shows the updated list.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "connect_google_calendar": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Click the link to connect your Google Calendar. The link expires in 10 minutes.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "connect_url": "https://www.priority-guard.com/google/connect?t=snapshot",
+          "expires_in": 600,
+          "message": "Click the link to connect your Google Calendar. The link expires in 10 minutes.",
+          "status": "not_connected"
+        },
+        "success": true
+      }
+    },
+    "create_priority__deadline_missing_date": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Provenance validation failed: missing_deadline",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "ASK_CLARIFYING",
+          "instruction": "deadline is required for deadline-type priorities. Ask: 'What is the due date for this priority?' Then store the ISO date (YYYY-MM-DD) in the deadline field."
+        },
+        "error": "missing_deadline",
+        "success": false
+      }
+    },
+    "create_priority__deadline_ok": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Created priority: Launch feature X (assigned P1)",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "PRIORITY_CREATED",
+          "instruction": "Priority created: Launch feature X is now tracked as P1. The dashboard now shows the user's priorities. Do NOT repeat priority details — the widget displays them.",
+          "next_available_keyword": "P3",
+          "next_steps": {
+            "path_a": {
+              "instruction": "Present both options to the user: 'What is your next priority?' — and also mention: 'Or you can add priorities directly in the dashboard above. Just let me know when you are done.' If user continues conversationally, gather ONE question at a time following the binding rules. If user says 'done' or signals completion, Acknowledge their setup is complete (even if fewer than 3 — that's fine, they can add more anytime). Briefly introduce the dashboard: their home base — a quick way to check how their week is going, stay flexible, and stay on track with what matters most. Two views — inline summary in chat, and full dashboard (button at the bottom) for detailed progress and editing. Guide user to connect Google Calendar next — open the full dashboard to set that up. Keywords and progress tracking will be explained after calendar is connected.",
+              "label": "conversational"
+            },
+            "path_b": {
+              "instruction": "User chose to add via dashboard or said 'done'. Acknowledge their setup is complete (even if fewer than 3 — that's fine, they can add more anytime). Briefly introduce the dashboard: their home base — a quick way to check how their week is going, stay flexible, and stay on track with what matters most. Two views — inline summary in chat, and full dashboard (button at the bottom) for detailed progress and editing. Guide user to connect Google Calendar next — open the full dashboard to set that up. Keywords and progress tracking will be explained after calendar is connected.",
+              "label": "widget"
+            },
+            "present_both": true
+          },
+          "remaining_slots": 1
+        },
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "create_priority__flexible_missing_goal_verbatim": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Provenance validation failed: empty_goal_verbatim",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "ASK_CLARIFYING",
+          "instruction": "user_goal_verbatim is empty. Do not call this tool until user has stated a 1-month goal. Explain: The 1-month goal anchors your time investment to a concrete outcome. Ask: 'What would success look like in one month? One sentence — specific enough that you will know whether it happened.' Then store their exact answer in user_goal_verbatim."
+        },
+        "error": "empty_goal_verbatim",
+        "success": false
+      }
+    },
+    "create_priority__flexible_ok": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Created priority: Launch feature X (assigned P1)",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "PRIORITY_CREATED",
+          "instruction": "Priority created: Launch feature X is now tracked as P1. The dashboard now shows the user's priorities. Do NOT repeat priority details — the widget displays them.",
+          "next_available_keyword": "P3",
+          "next_steps": {
+            "path_a": {
+              "instruction": "Present both options to the user: 'What is your next priority?' — and also mention: 'Or you can add priorities directly in the dashboard above. Just let me know when you are done.' If user continues conversationally, gather ONE question at a time following the binding rules. If user says 'done' or signals completion, Acknowledge their setup is complete (even if fewer than 3 — that's fine, they can add more anytime). Briefly introduce the dashboard: their home base — a quick way to check how their week is going, stay flexible, and stay on track with what matters most. Two views — inline summary in chat, and full dashboard (button at the bottom) for detailed progress and editing. Guide user to connect Google Calendar next — open the full dashboard to set that up. Keywords and progress tracking will be explained after calendar is connected.",
+              "label": "conversational"
+            },
+            "path_b": {
+              "instruction": "User chose to add via dashboard or said 'done'. Acknowledge their setup is complete (even if fewer than 3 — that's fine, they can add more anytime). Briefly introduce the dashboard: their home base — a quick way to check how their week is going, stay flexible, and stay on track with what matters most. Two views — inline summary in chat, and full dashboard (button at the bottom) for detailed progress and editing. Guide user to connect Google Calendar next — open the full dashboard to set that up. Keywords and progress tracking will be explained after calendar is connected.",
+              "label": "widget"
+            },
+            "present_both": true
+          },
+          "remaining_slots": 1
+        },
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "create_priority__missing_name_verbatim": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Provenance validation failed: empty_name_verbatim",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "ASK_CLARIFYING",
+          "instruction": "user_priority_name_verbatim is empty. Do not call this tool until user has stated a priority. Ask: 'What is the priority you want to lock in and track your time against?' Then store their exact answer in user_priority_name_verbatim."
+        },
+        "error": "empty_name_verbatim",
+        "success": false
+      }
+    },
+    "create_priority__missing_type_verbatim": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Provenance validation failed: empty_type_verbatim",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "ASK_CLARIFYING",
+          "instruction": "user_priority_type_verbatim is empty. Do not call this tool until user has chosen deadline or flexible. Explain: Deadline priorities have a hard end date. Flexible priorities are ongoing commitments with a weekly hour target. Ask: 'Does this priority have a hard deadline, or is it more of an ongoing commitment?' Then store their exact answer in user_priority_type_verbatim."
+        },
+        "error": "empty_type_verbatim",
+        "success": false
+      }
+    },
+    "delete_deliverable": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Deliverable deleted.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Deliverable deleted. The dashboard shows the updated list.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "delete_goal": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Goal deleted.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Goal deleted. The dashboard reflects the changes.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "delete_my_priority_guardian_data": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Your Priority Guardian data has been deleted: priorities, goals and deliverables; weekly progress history; the Google Calendar connection; and Priority Guardian authorization data. A limited security audit record is kept for up to 90 days. Data belonging to other Priority Guard apps is not affected.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Confirm plainly that the deletion is done. One or two sentences, warm and factual. Name the categories that were removed — priorities and their goals and deliverables, weekly progress history, the Google Calendar connection, and Priority Guardian authorization.",
+        "calendar_access_revoked": true,
+        "deleted_categories": [
+          "priorities, goals and deliverables",
+          "weekly progress snapshots",
+          "Google Calendar connection",
+          "Priority Guardian authorization data"
+        ],
+        "nothing_to_delete": false,
+        "retained_categories": [
+          "security audit record (up to 90 days)",
+          "shared Priority Guard sign-in identity"
+        ],
+        "success": true
+      }
+    },
+    "delete_priority": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Priority deleted.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Priority deleted. The dashboard shows the updated list.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "delete_priority__no_confirm": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "confirm must be true to delete a priority",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": null
+    },
+    "disconnect_google_calendar": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Google Calendar has been disconnected. You can reconnect anytime.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "message": "Google Calendar has been disconnected. You can reconnect anytime.",
+          "status": "disconnected"
+        },
+        "success": true
+      }
+    },
+    "get_patterns": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Found 2 pattern(s) in your tracking history.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Keep it conversational. No bullet points, no headers, no numbered lists. Weave patterns into a natural narrative. Observed numbers (\"0.5h/week\", \"6-week streak\", \"22% growth\") are good — state them. Internal thresholds and computation rules must never be mentioned. Do not use the word \"abandoned\" — paraphrase neutrally (e.g., \"getting very little time lately\"). Do not repeat any internal field names or identifiers from the data verbatim — use the narration_label or your own phrasing instead. If a pattern has calendar_keyword null, refer to the priority by name only — do not mention a keyword. For retired priorities, frame the pattern as historical (\"before you retired it\" or \"when it was active\") — do not imply the pattern is ongoing. Do not compute or invent patterns beyond what this response contains.\n\nWhen narrating consistency streak patterns: Always bold the priority name (e.g., **Ship V1.0 PG**) when first mentioning it. The dashboard already shows the streak count — do not just restate it. weekly_detail contains the actual hours and target hours for each week in the streak. Use these specific numbers in your narration. If some weeks fell significantly below target but the user still logged time, acknowledge that showing up consistently matters more than hitting the target every week. Reference the specific week's hours. If hours are steady across weeks, note the reliability. If the streak is 4+ weeks, note that this has moved past initial motivation into habit territory — the weeks where hours were lowest are actually the most telling because the user kept going anyway. Keep it to 2-3 sentences max.\n\nWhen narrating priority switching patterns: This pattern detected multiple priorities that were retired with goals or deliverables still incomplete — meaning they were abandoned before completion, not finished and moved on from. Name the specific retired priorities and mention the specific incomplete goals or deliverables by name so the user remembers what was left unfinished. The user needs specifics to reflect meaningfully. Always bold the retired priority names when mentioning them. Present both interpretations: this could be healthy, intentional pivoting — or it could signal reactive switching. To help the user reflect, ask 1-2 of these questions based on what fits: Did you have hard evidence that each pivot was more promising, or did it feel more like a gut call? Were any of those switches driven by frustration, low energy, or feeling stuck rather than a clear reason to move on? Keep the overall narration to 2-4 sentences including the question(s).",
+        "data": {
+          "pattern_count": 2,
+          "patterns": [
+            {
+              "keyword": "P2",
+              "pattern_type": "consistency_streak",
+              "priority_id": "pri-flex-1",
+              "weeks": 4
+            },
+            {
+              "pattern_type": "priority_switching",
+              "retired_priorities": [
+                {
+                  "deliverables_total": 3,
+                  "goals_total": 2,
+                  "name": "Old project"
+                }
+              ]
+            }
+          ],
+          "reason": "",
+          "weeks_available": 6
+        },
+        "success": true
+      }
+    },
+    "get_priorities": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "You have 2 active priorities.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "The dashboard is now showing the user's current priorities. Do not repeat or list the priorities in text — the widget displays them. If the user has no priorities, guide them through onboarding setup conversationally.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": 4.0,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": 3.0,
+              "weeklyHourTarget": 5
+            }
+          ],
+          "timeAllocation": {
+            "barSegments": [
+              {
+                "hours": 4.0,
+                "keyword": "P1"
+              },
+              {
+                "hours": 3.0,
+                "keyword": "P2"
+              },
+              {
+                "hours": 10.0,
+                "keyword": "other"
+              }
+            ],
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0.0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0,
+            "weekEnd": "2030-01-20T23:59:59Z",
+            "weekStart": "2030-01-14T00:00:00Z"
+          }
+        },
+        "success": true
+      }
+    },
+    "get_priority_events__P1": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Fetched 2 events for P1.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "The user asked to break down their P1 time. Based on the event titles and descriptions in priorityEvents, group the events into semantic subcategories and assign approximate hours to each (category, hours, event_count). IMMEDIATELY call render_weekly_report again with semantic_groupings containing your categories and semantic_target='P1'. Do NOT propose first. Do NOT ask for confirmation. Do NOT narrate the groupings. Just call the tool — the chart will show the breakdown.",
+        "data": {
+          "isCurrentWeek": true,
+          "otherEvents": [],
+          "priorities": [
+            {
+              "actualHours": 4.0,
+              "calendarKeyword": "P1",
+              "daysRemaining": 32,
+              "deadlineDate": "2030-02-15",
+              "deliverablesCompleted": 1,
+              "deliverablesTotal": 2,
+              "eventCount": 2,
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "previousWeek": null,
+              "type": "deadline"
+            },
+            {
+              "actualHours": 3.0,
+              "calendarKeyword": "P2",
+              "eventCount": 1,
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "previousWeek": null,
+              "streakCount": 0,
+              "targetHours": 5.0,
+              "totalHoursInvested": 0.0,
+              "type": "flexible"
+            }
+          ],
+          "priorityEvents": [
+            {
+              "description": "",
+              "end": "2030-01-14T10:30:00Z",
+              "matchedKeywords": [
+                "P1"
+              ],
+              "start": "2030-01-14T09:00:00Z",
+              "title": "P1 design review"
+            },
+            {
+              "description": "",
+              "end": "2030-01-15T11:30:00Z",
+              "matchedKeywords": [
+                "P1"
+              ],
+              "start": "2030-01-15T09:00:00Z",
+              "title": "P1 coding"
+            }
+          ],
+          "slices": [],
+          "timeAllocation": {
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0.0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0
+          },
+          "totalHours": 17.0,
+          "weekEnd": "2030-01-20",
+          "weekStart": "2030-01-14"
+        },
+        "success": true
+      }
+    },
+    "get_priority_events__past_week": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Priority breakdown for P1 not available for this week.",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": "Priority breakdown for P1 is not available for past weeks — detailed event data is only available for the current week. Do NOT propose or offer any breakdown. Suggest looking at the current week instead where event-level data is available. Do NOT suggest any other workarounds, sub-tags, naming patterns, or tracking changes.",
+        "error": "priority_breakdown_unavailable",
+        "success": false
+      }
+    },
+    "inspect_adapt__missing_verbatim": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Provenance validation failed: empty_reflection_verbatim",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "ASK_CLARIFYING",
+          "instruction": "user_reflection_verbatim is empty for one or more reflection items. Do not call this tool until the user has stated what helped or hindered their progress. Ask ONE question and wait for their answer. Store their exact words in user_reflection_verbatim."
+        },
+        "error": "empty_reflection_verbatim",
+        "success": false
+      }
+    },
+    "inspect_adapt__ok": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Inspect & adapt complete. 1 action step(s) confirmed.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "action_steps": [
+          {
+            "derived_from_id": "r1",
+            "user_action_verbatim": "block 9-11 for P1"
+          }
+        ],
+        "assistant_guidance": "The user's action steps have been confirmed. Present a brief summary of what they committed to. Mention they can add these to their calendar if they want to lock in the time. Do NOT add advice, expand on the steps, or probe further. 2-3 sentences max.",
+        "completed": true,
+        "reflection_items": [
+          {
+            "id": "r1",
+            "priority_keyword": "P1",
+            "user_reflection_verbatim": "meetings ate my mornings"
+          }
+        ],
+        "success": true
+      }
+    },
+    "onboarding_calendar_setup__bad_phase": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Invalid phase: nope. Must be one of: keyword_education, first_weekly_report, reflection_setup",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": null
+    },
+    "onboarding_calendar_setup__first_weekly_report": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Here's your first weekly report: 17.0h tracked this week.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "FIRST_WEEKLY_REPORT",
+          "deliverable_education": {
+            "instruction": "After presenting the snapshot, explain E2E deliverables visually separated — these apply ONLY to deadline priorities. Show the contrast: Without deliverables: 'P1: 12h this week — client calls, proposal writing, research.' Hours and activity, but no sense of whether you're on track. With deliverables: 'P1: 4/10 E2E deliverables done, 20 days to deadline.' Now you know exactly where you stand. Then: 'You can add E2E deliverables for your deadline priorities in the dashboard — the big chunks of work from start to finish. Not tasks, just the major pieces. For example, if your deadline priority is Launch client website, your E2E deliverables might be: Design mockup delivered, All pages built and functional, Content fully migrated, Client review and approval. Each one is a complete piece of work you either shipped or didn't. Add them anytime.' For flexible priorities: E2E deliverables don't apply. Flexible priorities use a monthly goal instead — for example 'Close 3 new clients' or 'Launch marketing site'. The monthly goal defines what success looks like, and the weekly hour target tracks whether you're investing enough time to get there. No coaching. No prompting to add them now."
+          },
+          "instruction": "Call render_weekly_report with week_start before presenting any data — the chart is the visual anchor. Present the weekly snapshot. Show how time splits across priorities. Explain other time: total calendar hours minus keyword hours. This is non-priority work. Present it as useful context, not a gap to fix: 'You have ~Xh in non-priority events — meetings, admin, coordination. That's the rest of your week.' Then explain semantic grouping: PG reads event titles and descriptions to group events into categories. Any events can be grouped and dissected further — but use other time as the example here: 'Your 12h of non-priority time includes 4h of meetings, 3h of admin, 2h of client support...' More descriptive event titles and descriptions lead to more accurate grouping. Example: 'Team standup' tells PG less than 'Standup — discussing client migration timeline'.",
+          "next_phase": "reflection_setup",
+          "transition_prompt": {
+            "instruction": "You MUST end your response with this message (adapt naturally but keep the meaning). Wait for user response before calling next phase.",
+            "message": "That's your first weekly report. Want me to show you how to set up a weekly reflection ritual so you can track patterns over time?",
+            "required": true
+          }
+        },
+        "data": {
+          "allEvents": [
+            {
+              "description": "",
+              "end": "2030-01-14T10:30:00Z",
+              "matchedKeywords": [
+                "P1"
+              ],
+              "start": "2030-01-14T09:00:00Z",
+              "title": "P1 design review"
+            },
+            {
+              "description": "",
+              "end": "2030-01-15T11:30:00Z",
+              "matchedKeywords": [
+                "P1"
+              ],
+              "start": "2030-01-15T09:00:00Z",
+              "title": "P1 coding"
+            },
+            {
+              "description": "",
+              "end": "2030-01-16T21:00:00Z",
+              "matchedKeywords": [
+                "P2"
+              ],
+              "start": "2030-01-16T18:00:00Z",
+              "title": "P2 rust book"
+            },
+            {
+              "description": "",
+              "end": "2030-01-14T08:30:00Z",
+              "matchedKeywords": [],
+              "start": "2030-01-14T08:00:00Z",
+              "title": "Team standup"
+            }
+          ],
+          "isCurrentWeek": true,
+          "priorities": [
+            {
+              "actualHours": 4.0,
+              "calendarKeyword": "P1",
+              "daysRemaining": 32,
+              "deadlineDate": "2030-02-15",
+              "deliverablesCompleted": 1,
+              "deliverablesTotal": 2,
+              "eventCount": 2,
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "targetHours": null,
+              "type": "deadline"
+            },
+            {
+              "actualHours": 3.0,
+              "calendarKeyword": "P2",
+              "daysRemaining": null,
+              "deadlineDate": null,
+              "deliverablesCompleted": null,
+              "deliverablesTotal": null,
+              "eventCount": 1,
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "targetHours": 5.0,
+              "type": "flexible"
+            }
+          ],
+          "timeAllocation": {
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0
+          },
+          "weekEnd": "2030-01-20",
+          "weekStart": "2030-01-14"
+        },
+        "success": true
+      }
+    },
+    "onboarding_calendar_setup__keyword_education": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Ready to explain how keyword tracking works.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "KEYWORD_EDUCATION",
+          "instruction": "Explain how PG tracks time: PG scans calendar event titles for keywords (P1, P2, P3) to track time spent on each priority. When PG finds a keyword in an event title, it counts that event's hours toward that priority. It's flexible — 'P1: Sales calls', 'Sales calls P1', or 'p1 client meeting' all work. Case and position don't matter. Use the user's real priority names and keywords as examples: 'If [priority_name] is [keyword], name your event something like [keyword]: [example activity]'. Then prompt: 'Create 2-3 test events in Google Calendar for this week with your keywords in the titles. Come back when you're done — check your dashboard progress bar at the top to see your hours update (refresh if necessary), and then tell me so I can pull up your weekly report.' ",
+          "next_phase": "first_weekly_report",
+          "priorities": [
+            {
+              "keyword": "P1",
+              "name": "Launch feature X"
+            },
+            {
+              "keyword": "P2",
+              "name": "Learn Rust"
+            }
+          ]
+        },
+        "data": {
+          "priorities": [
+            {
+              "calendarKeyword": "P1",
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "type": "deadline"
+            },
+            {
+              "calendarKeyword": "P2",
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "type": "flexible"
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "onboarding_calendar_setup__reflection_setup": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Ready to set up your weekly reflection routine.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": {
+          "action": "REFLECTION_SETUP",
+          "instruction": "Introduce two ways to track progress: 1) Dashboard — the progress bar shows real-time hours, a quick glance anytime. 2) Weekly report — PG saves your data each week, building history for week-over-week comparison. Over time this reveals patterns about how you allocate your time. The weekly report is where you can dive deeper and spot patterns. Explain how to get it: 'Just ask me for your weekly report anytime — something like Show me my weekly report.' Then invite the user gently: f.e. 'Some people find it helpful to make this a weekly ritual - What gets scheduled is not forgotten and gets done. I encourage you to create a recurring Friday calendar event That's 15 minutes to ask for your weekly report, see the patterns, and decide what to shift for next week.'",
+          "onboarding_complete": true
+        },
+        "data": {},
+        "success": true
+      }
+    },
+    "record_widget_diagnostic": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "ok": true
+      }
+    },
+    "render_weekly_report__breakdown": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "This week: 17.0h tracked with refined time breakdown.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "The pie chart now shows the refined breakdown for the selected category. Do NOT repeat or list the categories — the chart displays them. Make a brief neutral observation about the allocation pattern without evaluation or recommendation. Ask what stands out to them. Keep it short — the visual does the heavy lifting.",
+        "data": {
+          "isCurrentWeek": true,
+          "otherEvents": [],
+          "priorities": [
+            {
+              "actualHours": 4.0,
+              "calendarKeyword": "P1",
+              "daysRemaining": 32,
+              "deadlineDate": "2030-02-15",
+              "deliverablesCompleted": 1,
+              "deliverablesTotal": 2,
+              "eventCount": 2,
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "previousWeek": null,
+              "type": "deadline"
+            },
+            {
+              "actualHours": 3.0,
+              "calendarKeyword": "P2",
+              "eventCount": 1,
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "previousWeek": null,
+              "streakCount": 0,
+              "targetHours": 5.0,
+              "totalHoursInvested": 0.0,
+              "type": "flexible"
+            }
+          ],
+          "priorityEvents": [],
+          "semanticTarget": "P1",
+          "semanticTargetLabel": "P1: Launch feature X",
+          "slices": [
+            {
+              "eventCount": 1,
+              "hours": 1.5,
+              "label": "Design",
+              "type": "semantic"
+            },
+            {
+              "eventCount": 1,
+              "hours": 2.5,
+              "label": "Coding",
+              "type": "semantic"
+            },
+            {
+              "hours": 3.0,
+              "keyword": "P2",
+              "label": "P2: Learn Rust",
+              "type": "priority"
+            },
+            {
+              "hours": 10.0,
+              "label": "Other",
+              "type": "semantic"
+            }
+          ],
+          "timeAllocation": {
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0.0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0
+          },
+          "totalHours": 17.0,
+          "weekEnd": "2030-01-20",
+          "weekStart": "2030-01-14"
+        },
+        "success": true
+      }
+    },
+    "render_weekly_report__current_week": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "This week: 17.0h tracked across 2 priorities.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "This is your CURRENT WEEK in progress. Numbers will change as you work through the week. Frame this as a progress check-in, not a final tally. Do not repeat the priority names or hours — the report displays them. The user has 10.0 hours of non-priority time. Based on the event titles and descriptions in otherEvents, propose approximate semantic categories. Frame it as a NEUTRAL observation: 'Your non-priority time looks like it breaks down to roughly: Client calls ~Xh, Admin ~Yh, etc.' Ask if this grouping looks right or if they'd adjust it. CRITICAL: NEVER interpret/ judge non-priority time f.e. as wasted, unfocused, or dilutive. NEVER assume non-priority time should be strategic or priority-related. If they confirm OR express any intent to see the breakdown — including 'yes', 'sure', 'show me', 'break it down', 'what's in Other', 'go ahead', or any similar phrasing — IMMEDIATELY call render_weekly_report again with the semantic_groupings parameter containing your proposed categories (category name, hours, event_count for each) and semantic_target='other'. Do NOT ask again. Do NOT re-propose. Just call the tool. You can also break down any single priority's time into subcategories. To do so, call get_priority_events with semantic_target set to the priority keyword (e.g. 'P1'). The tool will return that priority's events — immediately group them and call render_weekly_report with semantic_groupings to render the breakdown. No confirmation needed. Keep the tone neutral and reflective. The goal is insight, not judgment. After presenting the report, ask briefly if the user wants to dig into what's helping them make progress or what's getting in the way — keep it short. ",
+        "data": {
+          "isCurrentWeek": true,
+          "otherEvents": [
+            {
+              "description": "",
+              "end": "2030-01-14T08:30:00Z",
+              "matchedKeywords": [],
+              "start": "2030-01-14T08:00:00Z",
+              "title": "Team standup"
+            }
+          ],
+          "priorities": [
+            {
+              "actualHours": 4.0,
+              "calendarKeyword": "P1",
+              "daysRemaining": 32,
+              "deadlineDate": "2030-02-15",
+              "deliverablesCompleted": 1,
+              "deliverablesTotal": 2,
+              "eventCount": 2,
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "previousWeek": null,
+              "type": "deadline"
+            },
+            {
+              "actualHours": 3.0,
+              "calendarKeyword": "P2",
+              "eventCount": 1,
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "previousWeek": null,
+              "streakCount": 0,
+              "targetHours": 5.0,
+              "totalHoursInvested": 0.0,
+              "type": "flexible"
+            }
+          ],
+          "priorityEvents": [],
+          "semanticTarget": null,
+          "semanticTargetLabel": null,
+          "slices": [
+            {
+              "hours": 4.0,
+              "keyword": "P1",
+              "label": "P1: Launch feature X",
+              "type": "priority"
+            },
+            {
+              "hours": 3.0,
+              "keyword": "P2",
+              "label": "P2: Learn Rust",
+              "type": "priority"
+            },
+            {
+              "hours": 10.0,
+              "label": "Other",
+              "type": "semantic"
+            }
+          ],
+          "timeAllocation": {
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0.0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0
+          },
+          "totalHours": 17.0,
+          "weekEnd": "2030-01-20",
+          "weekStart": "2030-01-14"
+        },
+        "success": true
+      }
+    },
+    "render_weekly_report__past_week": {
+      "_meta": {
+        "openai/outputTemplate": "ui://widget/pg-dashboard-v12.html",
+        "ui": {
+          "resourceUri": "ui://widget/pg-dashboard-v12.html"
+        }
+      },
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Week of 2030-01-07: 17.0h tracked across 2 priorities.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "This is a COMPLETED WEEK reflection. Present it as a look back/ a snapshot at how the week was spent. Detailed event data is NOT available for past weeks. If the user asks for any time breakdown (within-priority or non-priority), say briefly it's not available for past weeks and suggest looking at the current week instead where event-level data is available. Do NOT suggest any other workarounds, sub-tags, naming patterns, or tracking changes. Do not repeat the priority names or hours — the report displays them. The user has 10.0 hours of non-priority time. No event data available for past weeks — no breakdown possible. Breakdowns are only available during the current week while event data exists. Do NOT suggest sub-tags, naming patterns, or any other workarounds. Do NOT interpret or judge non-priority time. Keep the tone neutral and reflective. The goal is insight, not judgment. After presenting the report, ask briefly if the user wants to dig into what's helping them make progress or what's getting in the way — keep it short. ",
+        "data": {
+          "isCurrentWeek": false,
+          "otherEvents": [],
+          "priorities": [
+            {
+              "actualHours": 4.0,
+              "calendarKeyword": "P1",
+              "daysRemaining": 32,
+              "deadlineDate": "2030-02-15",
+              "deliverablesCompleted": 1,
+              "deliverablesTotal": 2,
+              "eventCount": 2,
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "previousWeek": null,
+              "type": "deadline"
+            },
+            {
+              "actualHours": 3.0,
+              "calendarKeyword": "P2",
+              "eventCount": 1,
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "previousWeek": null,
+              "streakCount": 0,
+              "targetHours": 5.0,
+              "totalHoursInvested": 0.0,
+              "type": "flexible"
+            }
+          ],
+          "priorityEvents": [],
+          "semanticTarget": null,
+          "semanticTargetLabel": null,
+          "slices": [
+            {
+              "hours": 4.0,
+              "keyword": "P1",
+              "label": "P1: Launch feature X",
+              "type": "priority"
+            },
+            {
+              "hours": 3.0,
+              "keyword": "P2",
+              "label": "P2: Learn Rust",
+              "type": "priority"
+            },
+            {
+              "hours": 10.0,
+              "label": "Other",
+              "type": "semantic"
+            }
+          ],
+          "timeAllocation": {
+            "keywords": {
+              "P1": {
+                "eventCount": 2,
+                "hours": 4.0
+              },
+              "P2": {
+                "eventCount": 1,
+                "hours": 3.0
+              },
+              "P3": {
+                "eventCount": 0,
+                "hours": 0.0
+              }
+            },
+            "otherHours": 10.0,
+            "totalTrackedHours": 17.0
+          },
+          "totalHours": 17.0,
+          "weekEnd": "2030-01-13",
+          "weekStart": "2030-01-07"
+        },
+        "success": true
+      }
+    },
+    "unknown_tool": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Unknown tool: definitely_not_a_tool",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": null
+    },
+    "update_deliverable": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Deliverable updated.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Deliverable updated. The dashboard reflects the changes.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "update_goal": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Goal updated.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Goal updated. The dashboard reflects the changes.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    },
+    "update_priority": {
+      "_meta": null,
+      "content": [
+        {
+          "_meta": null,
+          "annotations": null,
+          "text": "Priority updated.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "assistant_guidance": "Priority updated. The dashboard reflects the changes.",
+        "data": {
+          "available_keywords": [
+            "P3"
+          ],
+          "google_connected": true,
+          "priorities": [
+            {
+              "avgTargetAchievement": null,
+              "calendarKeyword": "P1",
+              "checkpointDate": null,
+              "deadline": "2030-02-15",
+              "deliverables": [
+                {
+                  "done": true,
+                  "id": "del-1",
+                  "name": "Design doc"
+                },
+                {
+                  "done": false,
+                  "id": "del-2",
+                  "name": "Implementation"
+                }
+              ],
+              "goals": [],
+              "id": "pri-deadline-1",
+              "name": "Launch feature X",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 12.5,
+              "type": "deadline",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": null
+            },
+            {
+              "avgTargetAchievement": 0.6,
+              "calendarKeyword": "P2",
+              "checkpointDate": "2030-02-28",
+              "deadline": null,
+              "deliverables": [],
+              "goals": [
+                {
+                  "achieved": false,
+                  "id": "goal-1",
+                  "text": "Complete first 10 chapters"
+                }
+              ],
+              "id": "pri-flex-1",
+              "name": "Learn Rust",
+              "status": "active",
+              "streakCount": 0,
+              "totalHoursInvested": 9.0,
+              "type": "flexible",
+              "weeklyHourActual": null,
+              "weeklyHourTarget": 5
+            }
+          ]
+        },
+        "success": true
+      }
+    }
+  }
+}
