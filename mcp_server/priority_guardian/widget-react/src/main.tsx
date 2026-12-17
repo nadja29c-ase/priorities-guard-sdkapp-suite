@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Component, type ReactNode, type ErrorInfo } from 'react'
 import App from './App'
 import { reportWidgetError } from './widgetErrorReporter'
+import { startMcpAppsHandshake } from './mcpAppsHandshake'
 
 // Set document language BEFORE React renders (for VoiceOver)
 // Must run synchronously before createRoot to ensure correct voice from start
@@ -20,6 +21,11 @@ import { reportWidgetError } from './widgetErrorReporter'
 // resource URI, inspect either of these in the widget iframe's DevTools:
 console.info('PG_WIDGET_BUILD', __WIDGET_BUILD_TIME__)
 document.body.setAttribute('data-pg-build', __WIDGET_BUILD_TIME__)
+
+// MCP Apps lifecycle — must run on load, before React renders, independent of
+// window.openai. ChatGPT tears the iframe down after 5s without
+// ui/notifications/initialized. See mcpAppsHandshake.ts.
+startMcpAppsHandshake({ appVersion: __WIDGET_BUILD_TIME__ })
 
 /**
  * Error Boundary to catch React rendering errors
