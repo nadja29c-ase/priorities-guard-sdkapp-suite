@@ -1,0 +1,26 @@
+Data Category,Table / Storage,Retention Period,Purpose,Deletion Trigger,Notes
+ChatGPT User ID (pseudonymous identifier),core_users.chatgpt_user_id,While any linked data exists,"Identify user across SDK apps (Priority Guardian, MindSort AI)","After all linked app data and consents are deleted, anonymize or delete record",Stored as UUID only; no PII; may be hashed + salted; enables lawful cascading deletes
+User identity,core_users,Until full account deletion,Identify ChatGPT user across SDK apps,User requests full deletion,"Minimal data (user_id only); shared across apps
+
+Cross-App Scope: Data in core_users and core_consents is shared only for lawful
+interoperability across Priority Guard Suite (Priority Guardian is an app within the Priority Guard App Suite) and never combined for analytics, profiling, or marketing purposes."
+OAuth tokens (Google),core_connections,Until revoked or 6 months inactivity,Calendar access,Revocation or 6 months idle,AES-encrypted at rest; refreshed automatically
+Consent records,core_consents,Persistent until user revokes,Document GDPR consent,User revocation,"Retained to prove lawful processing
+
+Cross-App Scope: Data in core_users and core_consents is shared only for lawful
+interoperability across Priority Guard Suite and never combined for analytics, profiling, or marketing purposes."
+Audit logs (tool executions),core_tool_audit_log,90 days,Debug & abuse prevention,Rolling delete beyond 90 days,"Contains no PII, only operational metadata. Applicable only if tool logging is implemented"
+Token audit log,oauth_access_tokens metadata,30 days,traceability and security auditing.,,"Applies to tokens expiring in ordinary operation. On a user-requested deletion, PG-scoped tokens are revoked and then deleted immediately — this 30-day retention does not apply."
+Scheduled jobs (Celery),sdk_app_name_scheduled_jobs,Until job execution + 7 days,Job lifecycle tracking,Auto-purge completed > 7 days,"Non-personal, system data"
+Redis cache (ephemeral),In-memory,TTL = 1 h – 30 d,Real-time performance,Auto-expire,RDB snapshot persistence; no manual retention
+Onboarding progress,"sdk_app_name_onboarding_state.current_stage, onboarding_complete",Delete after onboarding_complete = true,Track onboarding progress ,onboarding_complete = true,"Temporary operational data, no longer needed once setup finished → Art. 5(1)(e) (storage limitation). If applicable per app. No current app implements this table. Priority Guardian's onboarding is conversational; neither PG nor MindSort AI schedules Celery jobs per user."
+ChatGPT OAuth access tokens,oauth_access_tokens,1hr ,,,
+OAuth authorization codes,,10min,,,
+ChatGPT refresh tokens,,30 days,,,Encrypted; auto-expire; enable seamless re-authentication
+Browser session cookie,pg_session,30 days sliding window (extended on each use; deleted after 30 days of inactivity),Enables cross-app user identification across Priority Guardian OAuth flows.,"Deletion:
+
+Automatically removed when expired (Celery cleanup).
+
+Removed immediately on suite-wide account deletion (Operation B — deletes all related oauth_sessions rows). Retained on app-scoped deletion (Operation A), because the session is suite-level infrastructure and other apps continue to use it. See ADR_008 §4.","Strictly necessary functional cookie (no consent banner required).
+Stored in the user’s browser; the token points to an oauth_sessions row in the database. Not used for: tracking, analytics, or advertising."
+Anonymized ChatGPT user identifier (openai/subject),"table core_users, column openai_subject. ","tied to CoreUser lifecycle — deleted when the row is deleted. Matches existing ""User identity — core_users — Until full account deletion"" entry in your retention table.",cross-device identity anchor," user requests full deletion, OR 6-month inactivity cleanup (same as core_users itself)",Pseudonymous identifier from _meta['openai/subject']. Stored on the existing core_users row; lifecycle tied to CoreUser. Partial unique index enforces one user per subject value.
