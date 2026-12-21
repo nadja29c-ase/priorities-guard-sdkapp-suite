@@ -272,3 +272,50 @@ def test_d3_adapter_source_never_reads_guidance_into_content():
     src = inspect.getsource(ad.adapt_tool_result)
     assert 'get("assistant_guidance")' not in src
     assert not hasattr(ad, "_guidance_to_str")
+
+
+# ---------------------------------------------------------------------------
+# Inc A follow-up (2026-12-21) — user-named priorities, Claude-only descriptions
+# ---------------------------------------------------------------------------
+
+_USER_NAMED_PLACES = [
+    ("start_prioritization_flow", ("description",)),
+    ("start_prioritization_flow", ("inputSchema", "properties", "priorities", "description")),
+    ("edit_board", ("description",)),
+    ("edit_board", ("inputSchema", "properties", "rank", "description")),
+    ("edit_board", ("inputSchema", "properties", "operations", "items", "properties", "rank", "description")),
+]
+
+
+def _at(tool, path):
+    node = {"description": tool.description, "inputSchema": tool.inputSchema}
+    for k in path:
+        node = node[k]
+    return node
+
+
+@pytest.mark.parametrize("tool_name,path", _USER_NAMED_PLACES)
+def test_user_named_precondition_present_and_not_imperative(tool_name, path):
+    """Both prioritising tools state that a target the assistant proposed and the user only
+    accepted is not valid input — in the description and the field Claude fills. The
+    sentences carrying it contain no imperative / behaviour instruction.
+
+    Would still pass: Claude proposing priorities in chat anyway (a description cannot
+    prevent that — documented limitation; functional scenario S8)."""
+    text = _at(_claude_tools()[tool_name], path)
+    assert "named themselves" in text, (tool_name, path)
+    assert "proposed and the user only accepted is not a user-named priority" in text, (tool_name, path)
+    sentences = [s for s in re.split(r"(?<=[.;])\s+", text) if "named" in s or "proposed" in s]
+    assert sentences
+    for s in sentences:
+        assert not _hits(FACTS_DENYLIST + CLAUDE_VISIBLE_EXTRA + VERBATIM_PATTERNS, s), s
+
+
+def test_user_named_precondition_is_claude_only():
+    """ChatGPT keeps its shared text (briefing: Claude only).
+
+    Would still pass: the same wording added to ChatGPT under a different phrasing."""
+    from mcp_server.clarity.tools import TOOL_REGISTRY
+    for name in ("start_prioritization_flow", "edit_board"):
+        td = TOOL_REGISTRY[name]
+        assert "named themselves" not in td.description + json.dumps(td.input_schema)

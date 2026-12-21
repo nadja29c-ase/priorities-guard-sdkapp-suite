@@ -328,6 +328,36 @@ are out of scope unless the functional tests show a concrete failure.
 
 ---
 
+## 8. A Description Cannot Stop Claude Suggesting Priorities (Inc A follow-up, 2026-12-21)
+
+### Problem
+
+Tested in production on `3e083c4`: in the prioritisation flow, Claude proposed P1–P3 itself,
+unprompted, and asked whether they were OK. Nothing was saved, but MindSort's method is that the
+user names their priorities. The ChatGPT rule "NEVER infer or guess priorities unprompted" was
+removed from the Claude surface in August 2026 (audit findings C/D — a behaviour instruction), so
+nothing Claude saw stated the method any more.
+
+### Mitigation (Claude-only, descriptions)
+
+`start_prioritization_flow` (description + `priorities` field) and `edit_board` (description + both
+`rank` fields for `set_priority`) state as a precondition of valid input: each target is one the user
+named themselves; a target the assistant proposed and the user only accepted is not a user-named
+priority. ChatGPT keeps its shared text.
+
+### Limitation
+
+A tool description describes valid input. It **cannot reliably stop Claude from making suggestions
+in the chat** — it only makes a call based on those suggestions invalid. Whether a target was named
+by the user is model-reported (see §7); the server cannot check it.
+
+### Next step if the functional tests (S3, S4, S8) show this is not enough
+
+Skills over MCP (deferred; out of scope for Inc A unless the tests show a concrete failure, and only
+after approval).
+
+---
+
 ## Summary
 
 | Limitation | Severity | User Impact | Fix Available |
@@ -340,7 +370,8 @@ are out of scope unless the functional tests show a concrete failure.
 | B2-7 HTTP 401 on /mcp | Low | None in practice | Deferred post-launch |
 | CORS on discovery endpoints | Low | None in practice (ChatGPT) | Deferred post-launch |
 | Confirmation is model-reported (Inc A) | Medium | Possible fabricated completion/criterion | Partial (server gates + approval prompt) |
+| Claude may suggest priorities in chat (Inc A follow-up) | Medium | Suggestions shown; saving them is invalid input | Partial (precondition in descriptions); next: Skills over MCP |
 
 ---
 
-*Last updated: March 2026; §7 added 2026-12-20 (Inc A)*
+*Last updated: March 2026; §7 added 2026-12-20 (Inc A), §8 2026-12-21*

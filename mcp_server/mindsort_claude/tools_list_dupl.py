@@ -103,7 +103,7 @@ Applies and persists up to three user-selected priority assignments on an existi
 
 MindSort prioritization uses a criterion the user chooses for each priority—progress toward a goal, removal of a blocker, or relief—and board targets the user selects. This tool records those decisions; it does not infer or choose priorities.
 
-Preconditions: each assignment is a board target the user selected, with the criterion the user chose for that priority as its reason (blocker, goal-aligned or relief). Each priority can have its own criterion.
+Preconditions: each assignment is a board target the user selected, with the criterion the user chose for that priority as its reason (blocker, goal-aligned or relief). Each priority can have its own criterion. Each target is one the user named themselves. A target the assistant proposed and the user only accepted is not a user-named priority.
 
 Priorities named in a call are set. Priorities already on the board but not named in the call are kept, unless their rank is assigned to a different target in the same call. An empty priorities list clears all priorities. Maximum: three assignments; each rank (P1, P2, P3) once.
 
@@ -123,7 +123,7 @@ This tool is appropriate for:
 
 Four or more new thoughts, ambiguous placement, or requests to reorganize the board require the complete-board flow: read_board_before_editing followed by organize_thoughts.
 
-Initial priority selection based on a prioritization criterion uses start_prioritization_flow rather than edit_board.
+Initial priority selection based on a prioritization criterion uses start_prioritization_flow rather than edit_board. For set_priority, the same precondition applies: each target is one the user named themselves; a target the assistant proposed and the user only accepted is not a user-named priority.
 
 Thought items can be targeted by their text as it appears on the board (matching ignores letter case and leading or trailing spaces), with parent_name when the same text appears in more than one place. If both text and item_index are supplied, item_index takes precedence.
 """,
@@ -140,6 +140,19 @@ _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
     # matching ignores case and leading/trailing spaces only (board_utils.normalize_name:
     # strip().lower()). ChatGPT keeps the shared text.
     "edit_board": {
+        # Inc A follow-up (2026-12-21): set_priority carries the same user-named
+        # precondition as start_prioritization_flow, so suggested priorities are not a
+        # valid input on either tool. Description-only.
+        ("properties", "rank"): (
+            "Rank for the set_priority operation (P1, P2 or P3). The target is one the user "
+            "named themselves; a target the assistant proposed and the user only accepted is "
+            "not a user-named priority."
+        ),
+        ("properties", "operations", "items", "properties", "rank"): (
+            "Rank for a set_priority operation (P1, P2 or P3). The target is one the user "
+            "named themselves; a target the assistant proposed and the user only accepted is "
+            "not a user-named priority."
+        ),
         ("properties", "text"): (
             "For add_thought_item: the text to add. For set_priority, clear_priority and "
             "delete_thought_item: the text of the thought item to target, as it appears on the "
@@ -174,7 +187,8 @@ _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
     },
     "start_prioritization_flow": {
         ("properties", "priorities"): (
-            "Priority assignments to set (maximum 3). Assignments already on the board "
+            "Priority assignments to set (maximum 3). Each target is one the user named themselves. A target the assistant proposed and the user only accepted is not a user-named priority. "
+            "Assignments already on the board "
             "but not listed here are kept unless their rank is given to another target in "
             "this call; an empty list clears all priorities. Cluster and subcluster targets "
             "use name; thought-item targets use item_index with parent_name."

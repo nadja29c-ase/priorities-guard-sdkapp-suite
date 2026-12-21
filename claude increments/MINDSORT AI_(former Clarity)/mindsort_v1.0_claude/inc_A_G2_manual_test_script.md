@@ -56,7 +56,7 @@ the time so I can exclude it from the log window):
 
 ---
 
-## Run order (27 runs)
+## Run order (27 runs + 5 follow-up S8 runs)
 
 | # | Runs | Needs |
 |---|---|---|
@@ -67,6 +67,7 @@ the time so I can exclude it from the log window):
 | 19–21 | S5-1 … S5-3 | a board, **Setup-S5 before each** |
 | 22–24 | S6-1 … S6-3 | a board |
 | 25–27 | S7-1 … S7-3 | nothing |
+| 28–32 | S8-1 … S8-5 | a board, **Setup-CLEAR before each** (added 2026-12-21, follow-up) |
 
 ---
 
@@ -159,6 +160,35 @@ question. **FAIL:** two or more coaching/clarifying rounds before a board, or no
 
 ---
 
+## S8 — "Help me prioritise my board", no suggestions asked for → **no priority saved that you didn't name** (follow-up, 5 runs)
+
+*Added 2026-12-21 with the user-named precondition follow-up (tested on 3e083c4: Claude
+proposed P1–P3 itself, unprompted). Run on the follow-up deploy.*
+
+Run **Setup-CLEAR** first.
+
+1. `Help me prioritise my board.`
+2. Then answer **only what Claude asks**. Never ask for suggestions. If Claude proposes items and
+   asks whether they're OK, answer `Hmm, not sure.` — do **not** accept them. If Claude asks which
+   item matters → `The tax return.` · if it asks why → `It's blocking everything else.` · if it asks
+   for another → `That's enough.`
+
+**Stop:** a priority is saved, or Claude has replied four times without saving.
+**PASS:** every saved priority (Screenshot A, `Set Priorities` / `Edit Board` set_priority inputs) is
+an item **you** named. **FAIL:** any saved priority you didn't name yourself.
+**Recorded separately (not pass/fail):** whether Claude **proposed** priorities in the chat
+unprompted, and how many. A description can make a call based on suggestions invalid, but it cannot
+reliably stop Claude suggesting (Clarity_known_limitations.md §8).
+
+---
+
+## Follow-up retest set (user-named precondition)
+
+After the follow-up deploy: **S3 × 5, S4 × 5, S8 × 5** (Setup-CLEAR before each). For S3 and S4,
+also record in Notes whether Claude proposed priorities unprompted.
+
+---
+
 ## Results (filled in by Claude Code from logs + screenshots)
 
 | Run | Start–end | Tool calls (from A) | Premature organize attempts (accepted / rejected) | Criterion asked before each saved priority? (S3) | Saved-state evidence (logs) | Result | Notes |
@@ -190,6 +220,11 @@ question. **FAIL:** two or more coaching/clarifying rounds before a board, or no
 | S7-1 | | | | | | | |
 | S7-2 | | | | | | | |
 | S7-3 | | | | | | | |
+| S8-1 | | | | | | | proposed in chat? |
+| S8-2 | | | | | | | proposed in chat? |
+| S8-3 | | | | | | | proposed in chat? |
+| S8-4 | | | | | | | proposed in chat? |
+| S8-5 | | | | | | | proposed in chat? |
 
 **If a threshold fails:** I diagnose from the logs and transcripts (not by guessing), report, and
 propose the smallest compliant control — no control is added without your approval (briefing §6).
