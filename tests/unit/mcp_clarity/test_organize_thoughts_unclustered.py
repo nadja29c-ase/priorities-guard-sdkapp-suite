@@ -139,7 +139,6 @@ class TestRepairPathWithUnclusteredExemption:
     def valid_provenance_args(self):
         """Common provenance fields for all handle() calls."""
         return {
-            "user_thoughts_exhausted_verbatim": "that's it",
             "user_confirmed_no_more_thoughts": True,
             "thoughts_exhausted": True,
         }
@@ -365,7 +364,6 @@ class TestRepairFailedLogEmission:
     def valid_provenance_args(self):
         """Common provenance fields for all handle() calls."""
         return {
-            "user_thoughts_exhausted_verbatim": "that's it",
             "user_confirmed_no_more_thoughts": True,
             "thoughts_exhausted": True,
         }
@@ -467,7 +465,6 @@ class TestNegativeRoundTrip:
     @pytest.fixture
     def valid_provenance_args(self):
         return {
-            "user_thoughts_exhausted_verbatim": "that's it",
             "user_confirmed_no_more_thoughts": True,
             "thoughts_exhausted": True,
         }

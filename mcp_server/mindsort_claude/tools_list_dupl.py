@@ -52,21 +52,28 @@ _CLAUDE_DESTRUCTIVE_HINT_OVERRIDES = {
 #
 # See doc/Claude_Compliance/audit results/MINDSORT_CLAUDE_MCP_TOOL_AUDIT_2026-08-24.md.
 #
-# delete_my_data has no entry here — its shared description had no coaching
-# content to begin with; Claude uses the shared text unchanged.
+# delete_my_data: Inc A D4 (2026-12-20) added an entry. Its shared description told
+# Claude how to behave ("BEFORE CALLING: Confirm with the user … Only call after they
+# confirm"); the Claude text states the precondition and the annotation's effect as
+# facts — same treatment PG Inc 09 gave delete_my_priority_guardian_data.
 _CLAUDE_DESCRIPTION_OVERRIDES: dict[str, str] = {
+    "delete_my_data": """
+Permanently deletes the user's saved MindSort AI board: all clusters, thought items, tags and priorities. This cannot be undone. It deletes MindSort AI board data only, not the user's account.
+
+Precondition: the user has explicitly asked to delete their MindSort AI board. The tool is annotated as destructive, so Claude asks for approval before it runs unless the user's permission settings let it run automatically.
+""",
+
     "organize_thoughts": """
 Creates and persists a MindSort board from a complete set of user-provided thoughts, represented in the tool input as visual clusters.
 
 Intended for cognitive-overload or brain-dump requests involving scattered, unstructured thoughts. It is not intended for planning, scheduling, project execution, general productivity questions, or emotional and relationship decisions.
 
-MindSort workflow context: thought collection precedes clustering. This tool validates, normalizes, and persists the clustered representation. A valid call requires:
-- thoughts_exhausted = true
-- user_confirmed_no_more_thoughts = true
-- user_thoughts_exhausted_verbatim contains the user's explicit completion statement
-- clusters contains the complete thought set to be placed on the board
+MindSort workflow context: thought collection precedes clustering. This tool validates, normalizes, and persists the clustered representation. Preconditions:
+- user_confirmed_no_more_thoughts = true — the user has confirmed that no additional thoughts remain. The server saves a board only when this is true; otherwise the call is rejected and nothing is saved.
+- thoughts_exhausted records whether thought collection is complete (true) or the board is an in-progress snapshot (false).
+- clusters contains the complete thought set to be placed on the board.
 
-Valid completion evidence is an explicit statement from the user that no additional thoughts remain. Silence and item count are not completion evidence.
+Completion is established by an explicit statement from the user that no additional thoughts remain. Silence and item count are not completion.
 
 The tool also supports replacing or reclustering an existing board from a complete merged thought set. A successful call overwrites the saved board and has no undo.
 """,
@@ -94,14 +101,11 @@ The result contains clusters, board-history state, empty-snapshot state, and the
     "start_prioritization_flow": """
 Applies and persists up to three user-selected priority assignments on an existing MindSort board. The saved board is fetched automatically.
 
-MindSort prioritization uses a user-stated criterion—such as progress toward a goal, removal of a blocker, or relief—followed by explicit user-selected board targets. This tool records those decisions; it does not infer or choose priorities.
+MindSort prioritization uses a criterion the user chooses for each priority—progress toward a goal, removal of a blocker, or relief—and board targets the user selects. This tool records those decisions; it does not infer or choose priorities.
 
-A valid call requires:
-- user_prioritization_criterion_verbatim contains the user's stated criterion
-- user_priorities_verbatim contains the user's explicitly stated priority choices
-- priorities contains the corresponding assignments
+Preconditions: each assignment is a board target the user selected, with the criterion the user chose for that priority as its reason (blocker, goal-aligned or relief). Each priority can have its own criterion.
 
-The priorities array replaces the board's current assignments rather than appending to them. A later call adding another priority therefore contains the full cumulative priority set, including previously confirmed assignments. Maximum: three assignments.
+Priorities named in a call are set. Priorities already on the board but not named in the call are kept, unless their rank is assigned to a different target in the same call. An empty priorities list clears all priorities. Maximum: three assignments; each rank (P1, P2, P3) once.
 
 Cluster and subcluster targets are identified with name. Individual thought-item targets are identified with item_index and parent_name.
 """,
@@ -132,17 +136,15 @@ Thought items can be targeted by exact text, with parent_name when duplicate tex
 # to drift out of sync with its validation rules.
 _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
     "organize_thoughts": {
-        ("properties", "user_thoughts_exhausted_verbatim"): (
-            "The user's explicit statement that they have no additional thoughts "
-            "to add. Preserve the user's wording. Must be non-empty."
-        ),
         ("properties", "thoughts_exhausted"): (
             "True when the user has explicitly indicated that the thought-collection "
-            "stage is complete. Silence or item count does not establish completion."
+            "stage is complete; false saves the board as an in-progress snapshot. "
+            "Silence or item count does not establish completion."
         ),
         ("properties", "user_confirmed_no_more_thoughts"): (
             "True when the user explicitly confirms that no additional thoughts remain. "
-            "The confirmation is user-provided rather than inferred."
+            "The confirmation is user-provided rather than inferred. Required to be true "
+            "for the board to be saved."
         ),
         ("properties", "clusters", "items", "properties", "cluster_name"): (
             "Name representing the common theme of the contained thought items. "
@@ -152,24 +154,16 @@ _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
         ),
     },
     "start_prioritization_flow": {
-        ("properties", "user_prioritization_criterion_verbatim"): (
-            "The user's own words describing what matters most in the current "
-            "prioritization decision. Common criterion categories include progress "
-            "toward a goal, removing a blocker, and obtaining relief. Must be non-empty."
-        ),
-        ("properties", "user_priorities_verbatim"): (
-            "The user's own words explicitly naming their selected board priorities "
-            "and, when stated, their relative ranking. Must be non-empty."
-        ),
         ("properties", "priorities"): (
-            "Complete cumulative set of priority assignments that will replace the "
-            "board's current assignments. Cluster and subcluster targets use name; "
-            "thought-item targets use item_index with parent_name. Maximum 3."
+            "Priority assignments to set (maximum 3). Assignments already on the board "
+            "but not listed here are kept unless their rank is given to another target in "
+            "this call; an empty list clears all priorities. Cluster and subcluster targets "
+            "use name; thought-item targets use item_index with parent_name."
         ),
         ("properties", "priorities", "items", "properties", "reason"): (
-            "Criterion category associated with this assignment: blocker for removing "
-            "an obstacle, goal-aligned for progress toward a stated goal, or relief "
-            "for reducing mental load or stress."
+            "The prioritization criterion the user chose for this priority, as a category: "
+            "blocker (removing an obstacle), goal-aligned (progress toward a stated goal) or "
+            "relief (reducing mental load or stress). Each priority has its own criterion."
         ),
     },
 }

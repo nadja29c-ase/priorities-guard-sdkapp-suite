@@ -152,7 +152,6 @@ class TestLivePersistRoundtrip:
                     "thoughts_exhausted": False,
                     # Required provenance fields — without these, provenance check fails
                     # before persist is even attempted
-                    "user_thoughts_exhausted_verbatim": "that's everything for the test",
                     "user_confirmed_no_more_thoughts": True,
                 },
             },
@@ -208,7 +207,6 @@ class TestLivePersistRoundtrip:
                         "arguments": {
                             "clusters": original_board,
                             "thoughts_exhausted": False,
-                            "user_thoughts_exhausted_verbatim": "restoring original board",
                             "user_confirmed_no_more_thoughts": True,
                         },
                     },

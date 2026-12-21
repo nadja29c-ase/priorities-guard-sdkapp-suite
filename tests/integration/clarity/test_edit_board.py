@@ -216,8 +216,6 @@ class TestEditBoardIntegration:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, Home P2",
                     "priorities": [
                         {"name": "Work", "rank": "P1"},
                         {"name": "Home", "rank": "P2"},

@@ -300,8 +300,6 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P1",
                     "priorities": [],
                 },
             )
@@ -327,13 +325,11 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "A is P1, B is P2, C is P3, D is P1",
                     "priorities": [
-                        {"name": "A", "rank": "P1"},
-                        {"name": "B", "rank": "P2"},
-                        {"name": "C", "rank": "P3"},
-                        {"name": "D", "rank": "P1"},  # 4th priority
+                        {"name": "A", "rank": "P1", "reason": "relief"},
+                        {"name": "B", "rank": "P2", "reason": "relief"},
+                        {"name": "C", "rank": "P3", "reason": "relief"},
+                        {"name": "D", "rank": "P1", "reason": "relief"},  # 4th priority
                     ],
                 },
             )
@@ -357,11 +353,9 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work and Home are both P1",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},
-                        {"name": "Home", "rank": "P1"},  # Duplicate
+                        {"name": "Work", "rank": "P1", "reason": "relief"},
+                        {"name": "Home", "rank": "P1", "reason": "relief"},  # Duplicate
                     ],
                 },
             )
@@ -384,9 +378,7 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "NonExistent is P1",
-                    "priorities": [{"name": "NonExistent", "rank": "P1"}],
+                    "priorities": [{"name": "NonExistent", "rank": "P1", "reason": "relief"}],
                 },
             )
             assert result.isError is True
@@ -414,11 +406,9 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P1, Urgent is P2",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},
-                        {"name": "Urgent", "rank": "P2"},
+                        {"name": "Work", "rank": "P1", "reason": "relief"},
+                        {"name": "Urgent", "rank": "P2", "reason": "relief"},
                     ],
                 },
             )
@@ -441,9 +431,7 @@ class TestHandlerValidation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P4",
-                    "priorities": [{"name": "Work", "rank": "P4"}],  # Invalid
+                    "priorities": [{"name": "Work", "rank": "P4", "reason": "relief"}],  # Invalid
                 },
             )
             assert result.isError is True
@@ -468,9 +456,7 @@ class TestHandlerSuccess:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is my top priority",
-                    "priorities": [{"name": "Work", "rank": "P1"}],
+                    "priorities": [{"name": "Work", "rank": "P1", "reason": "relief"}],
                 },
             )
 
@@ -496,12 +482,10 @@ class TestHandlerSuccess:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, Home P2, Health P3",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},
-                        {"name": "Home", "rank": "P2"},
-                        {"name": "Health", "rank": "P3"},
+                        {"name": "Work", "rank": "P1", "reason": "relief"},
+                        {"name": "Home", "rank": "P2", "reason": "relief"},
+                        {"name": "Health", "rank": "P3", "reason": "relief"},
                     ],
                 },
             )
@@ -528,8 +512,6 @@ class TestHandlerSuccess:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "clear all",
                     "priorities": [],
                 },
             )
@@ -561,9 +543,7 @@ class TestHandlerSuccess:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Urgent is P1",
-                    "priorities": [{"name": "Urgent", "rank": "P1"}],
+                    "priorities": [{"name": "Urgent", "rank": "P1", "reason": "relief"}],
                 },
             )
 
@@ -590,8 +570,6 @@ class TestHandlerSuccess:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "unblock",
-                    "user_priorities_verbatim": "Work is P1 because blocker",
                     "priorities": [{"name": "Work", "rank": "P1", "reason": "blocker"}],
                 },
             )
@@ -602,29 +580,30 @@ class TestHandlerSuccess:
 
     @pytest.mark.asyncio
     async def test_reason_null_when_absent(self):
-        """Reason is null when not provided."""
-        with patch("mcp_server.clarity.tools.start_prioritization_flow.get_cluster", new_callable=AsyncMock) as mock_get, \
-             patch("mcp_server.clarity.tools.start_prioritization_flow.persist_cluster", new_callable=AsyncMock):
-            mock_get.return_value = {
-                "cluster_data": {
-                    "clusters": [
-                        {"cluster_name": "Work", "thought_items": ["task"], "subclusters": []},
-                    ]
-                },
-            }
-            result = await handle(
-                user_id="test-user",
-                correlation_id="test-corr",
-                arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P1",
-                    "priorities": [{"name": "Work", "rank": "P1"}],
-                },
-            )
+        """
+        Inc A (2026-12-20): a priority without a criterion is REJECTED, not saved with
+        reason=None. `reason` is the per-priority criterion; Guard D enforces it before
+        any fetch or persist. (Name kept for history — it used to assert the silent
+        null save this guard closes.)
 
-            assert result.isError is None or result.isError is False
-            clusters = result.structuredContent["clusters"]
-            assert clusters[0]["priority"]["reason"] is None
+        Would still pass: a reason that is present but not what the user said
+        (model-reported; see Inc A known limitations).
+        """
+        for bad in ({"name": "Work", "rank": "P1"},
+                    {"name": "Work", "rank": "P1", "reason": "   "},
+                    {"name": "Work", "rank": "P1", "reason": None}):
+            with patch("mcp_server.clarity.tools.start_prioritization_flow.get_cluster", new_callable=AsyncMock) as mock_get, \
+                 patch("mcp_server.clarity.tools.start_prioritization_flow.persist_cluster", new_callable=AsyncMock) as mock_persist:
+                result = await handle(
+                    user_id="test-user",
+                    correlation_id="test-corr",
+                    arguments={"priorities": [bad]},
+                )
+            assert result.isError is True
+            assert result.structuredContent["error"] == "missing_reason"
+            assert result.structuredContent["state_modified"] is False
+            mock_get.assert_not_called()
+            mock_persist.assert_not_called()
 
 
 class TestDataOrderPreservation:
@@ -648,11 +627,9 @@ class TestDataOrderPreservation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "First is P1, Second is P2",
                     "priorities": [
-                        {"name": "First", "rank": "P1"},
-                        {"name": "Second", "rank": "P2"},
+                        {"name": "First", "rank": "P1", "reason": "relief"},
+                        {"name": "Second", "rank": "P2", "reason": "relief"},
                     ],
                 },
             )
@@ -689,9 +666,7 @@ class TestDataOrderPreservation:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "First is P1",
-                    "priorities": [{"name": "First", "rank": "P1"}],
+                    "priorities": [{"name": "First", "rank": "P1", "reason": "relief"}],
                 },
             )
 
@@ -723,9 +698,7 @@ class TestResponseStructure:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P1",
-                    "priorities": [{"name": "Work", "rank": "P1"}],
+                    "priorities": [{"name": "Work", "rank": "P1", "reason": "relief"}],
                 },
             )
 
@@ -756,9 +729,7 @@ class TestResponseStructure:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is P1",
-                    "priorities": [{"name": "Work", "rank": "P1"}],
+                    "priorities": [{"name": "Work", "rank": "P1", "reason": "relief"}],
                 },
             )
 
@@ -784,11 +755,9 @@ class TestResponseStructure:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P2, Home P1",
                     "priorities": [
-                        {"name": "Work", "rank": "P2"},
-                        {"name": "Home", "rank": "P1"},
+                        {"name": "Work", "rank": "P2", "reason": "relief"},
+                        {"name": "Home", "rank": "P1", "reason": "relief"},
                     ],
                 },
             )
@@ -1030,10 +999,8 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "task1 is P1",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "Work", "rank": "P1"}
+                        {"item_index": 0, "parent_name": "Work", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -1060,10 +1027,8 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "item 5 is P1",
                     "priorities": [
-                        {"item_index": 5, "parent_name": "Work", "rank": "P1"}
+                        {"item_index": 5, "parent_name": "Work", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -1087,10 +1052,8 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "item 0 in NonExistent is P1",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "NonExistent", "rank": "P1"}
+                        {"item_index": 0, "parent_name": "NonExistent", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -1120,10 +1083,8 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Same is P1",
                     "priorities": [
-                        {"name": "Same", "rank": "P1"}
+                        {"name": "Same", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -1148,11 +1109,9 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, chore P2",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},
-                        {"item_index": 0, "parent_name": "Home", "rank": "P2"},
+                        {"name": "Work", "rank": "P1", "reason": "relief"},
+                        {"item_index": 0, "parent_name": "Home", "rank": "P2", "reason": "relief"},
                     ],
                 },
             )
@@ -1187,10 +1146,8 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "task is now P2",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "Work", "rank": "P2"}
+                        {"item_index": 0, "parent_name": "Work", "rank": "P2", "reason": "relief"}
                     ],
                 },
             )
@@ -1216,8 +1173,6 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "clear all",
                     "priorities": [],
                 },
             )
@@ -1246,11 +1201,9 @@ class TestHandlerWithThoughtItems:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "task P1, Home P1",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "Work", "rank": "P1"},
-                        {"name": "Home", "rank": "P1"},  # Duplicate P1
+                        {"item_index": 0, "parent_name": "Work", "rank": "P1", "reason": "relief"},
+                        {"name": "Home", "rank": "P1", "reason": "relief"},  # Duplicate P1
                     ],
                 },
             )
@@ -1497,10 +1450,8 @@ class TestPriorityPreservationHandler:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Health is P3",
                     "priorities": [
-                        {"name": "Health", "rank": "P3"},
+                        {"name": "Health", "rank": "P3", "reason": "relief"},
                     ],
                 },
             )
@@ -1536,10 +1487,8 @@ class TestPriorityPreservationHandler:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Health is now P1",
                     "priorities": [
-                        {"name": "Health", "rank": "P1"},
+                        {"name": "Health", "rank": "P1", "reason": "relief"},
                     ],
                 },
             )
@@ -1599,8 +1548,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is my P1",
                 },
             )
 
@@ -1630,8 +1577,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Home is my P2",
                     "priorities": [{"name": "Home", "rank": "P2", "reason": "relief"}],
                     "priority_2": "Home",
                 },
@@ -1661,8 +1606,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Home is my P1",
                     "priority_1": "Home",
                     "priority_1_parent_cluster": "Work",
                 },
@@ -1679,7 +1622,7 @@ class TestMalformedInputGuards:
             mock_persist.assert_not_called()
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("bad_value", ["Work Projects", {"name": "Work", "rank": "P1"}])
+    @pytest.mark.parametrize("bad_value", ["Work Projects", {"name": "Work", "rank": "P1", "reason": "relief"}])
     async def test_non_list_priorities_fails_closed(self, bad_value):
         """
         Guard C: `priorities` present but not a list. Pre-fix this was coerced to
@@ -1692,8 +1635,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is my P1",
                     "priorities": bad_value,
                 },
             )
@@ -1722,8 +1663,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is my P1",
                 },
             )
         instruction = result.structuredContent["assistant_guidance"]["instruction"]
@@ -1734,33 +1673,34 @@ class TestMalformedInputGuards:
     @pytest.mark.asyncio
     async def test_provenance_gates_still_win_over_malformed_guards(self):
         """
-        Ordering: a call missing BOTH a verbatim field and `priorities` must get
-        the EXISTING provenance instruction, unchanged by this increment.
+        Inc A (2026-12-20): the free-text provenance gates were removed (Directory
+        rejection 2026-12-16), so nothing runs ahead of the malformed-input guards any
+        more. A call with an unknown key and no `priorities` is rejected by Guard A,
+        and a caller still sending the removed fields is rejected too — never saved.
+        (Name kept for history.)
+
+        Would still pass: a guard that rejects for the wrong reason code.
         """
         get_p, persist_p, _ = self._patched()
-        with get_p, persist_p:
-            result = await handle(
-                user_id="test-user",
-                correlation_id="test-corr",
-                arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "",
-                    "priority_1": "Work",
-                },
-            )
-        assert result.isError is True
-        assert result.structuredContent["error"] == "empty_priorities_verbatim"
-        assert result.structuredContent["assistant_guidance"]["action"] == "ASK_CLARIFYING"
+        for args in (
+            {"priority_1": "Work"},
+            {"user_priorities_verbatim": "Work is my P1",
+             "priorities": [{"name": "Work", "rank": "P1", "reason": "relief"}]},
+        ):
+            with get_p as gp, persist_p as pp:
+                result = await handle(
+                    user_id="test-user", correlation_id="test-corr", arguments=args,
+                )
+            assert result.isError is True
+            assert result.structuredContent["error"] == "unknown_top_level_fields"
+            assert result.structuredContent["state_modified"] is False
+            pp.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_allowed_keys_derived_from_schema(self):
         """The allow-list must track the published schema, not a hand-written copy."""
         assert ALLOWED_TOP_LEVEL_KEYS == set(INPUT_SCHEMA["properties"])
-        assert ALLOWED_TOP_LEVEL_KEYS == {
-            "user_prioritization_criterion_verbatim",
-            "user_priorities_verbatim",
-            "priorities",
-        }
+        assert ALLOWED_TOP_LEVEL_KEYS == {"priorities"}
 
     @pytest.mark.asyncio
     async def test_explicit_empty_list_passes_all_three_guards(self):
@@ -1776,8 +1716,6 @@ class TestMalformedInputGuards:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "clear them all",
                     "priorities": [],
                 },
             )
@@ -1810,8 +1748,6 @@ class TestMalformedGuardsDoNotBlockValidCalls:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work is my P1",
                     "priorities": [{"name": "Work", "rank": "P1", "reason": "relief"}],
                 },
             )
@@ -1837,8 +1773,6 @@ class TestMalformedGuardsDoNotBlockValidCalls:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, Home P2",
                     "priorities": [
                         {"name": "Work", "rank": "P1", "reason": "relief"},
                         {"name": "Home", "rank": "P2", "reason": "relief"},

@@ -50,10 +50,9 @@ WHEN TO CALL THIS TOOL:
 - When user wants to merge, combine and recluster thoughts/ boards.
 - Only call this tool once the user explicitely says they are done with the brain dump ("that's it", "done", "nothing else").
 
-CALL PRECONDITION: ALL three MUST be true before calling:
+CALL PRECONDITION: BOTH MUST be true before calling:
 - thoughts_exhausted = true
 - user_confirmed_no_more_thoughts = true
-- user_thoughts_exhausted_verbatim contains the user's exact words
 Valid user signals: "that's it", "nothing else", "done", "I think that's everything". CRITICAL: The board is only useful if it captures EVERYTHING.
 
 PROCESS — FOLLOW IN ORDER:
@@ -74,17 +73,6 @@ THE SIGNAL: This tool activates on CONFUSION and OVERLOAD — not on planning, n
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "user_thoughts_exhausted_verbatim": {
-            "type": "string",
-            "description": (
-                "Copy-paste the user's exact words confirming they are done adding thoughts. "
-                "Must be non-empty. "
-                "Examples: 'that's it', 'I think that's everything', 'done', 'nothing else comes to mind'. "
-                "Do NOT set thoughts_exhausted=true and call this tool until the user has explicitly "
-                "signaled they are done. NEVER infer completion from silence or item count."
-            ),
-            "minLength": 1,
-        },
         "thoughts_exhausted": {
             "type": "boolean",
             "description": (
@@ -119,7 +107,7 @@ INPUT_SCHEMA = {
                             "Use descriptive, specific names — not generic categories. "
                             "BAD: 'Marketing & PR', 'Work', 'Personal', 'Health'. "
                             "GOOD: 'Launch Q2 campaign', 'Finish client deliverables', 'Plan birthday weekend'. "
-                            "When unsure, use the user's exact phrasing."
+                            "When unsure, reuse the user's phrasing."
                         ),
                     },
                     "thought_items": {
@@ -171,7 +159,7 @@ INPUT_SCHEMA = {
             }
         }
     },
-    "required": ["user_thoughts_exhausted_verbatim", "user_confirmed_no_more_thoughts", "thoughts_exhausted", "clusters"],
+    "required": ["user_confirmed_no_more_thoughts", "thoughts_exhausted", "clusters"],
     "additionalProperties": False,
 }
 
@@ -257,13 +245,6 @@ class ClusterRequest(BaseModel):
 # Provenance Guidance
 # ============================================================================
 
-GUIDANCE_EMPTY_THOUGHTS_EXHAUSTED_VERBATIM = (
-    "MINDSORT MODE STILL BINDING. "
-    "user_thoughts_exhausted_verbatim is empty. Do not call this tool yet. "
-    "Ask: 'What else is on your mind?' Then stop and wait."
-)
-
-
 def _build_provenance_error(error_code: str, instruction: str) -> mcp_types.CallToolResult:
     """Build a structured error response for provenance validation failure."""
     return mcp_types.CallToolResult(
@@ -310,18 +291,14 @@ async def handle(
                 argument_keys=list(arguments.keys()))
 
     # ============================================================
-    # PROVENANCE CHECK (behavioral gate)
+    # COMPLETION CHECK (server-side gate)
     # ============================================================
-    user_thoughts_exhausted_verbatim = arguments.get("user_thoughts_exhausted_verbatim", "")
-    if not user_thoughts_exhausted_verbatim or not user_thoughts_exhausted_verbatim.strip():
-        logger.info("organize_thoughts.provenance_failed",
-                    user_id=user_id,
-                    field="user_thoughts_exhausted_verbatim")
-        return _build_provenance_error(
-            "empty_thoughts_exhausted_verbatim",
-            GUIDANCE_EMPTY_THOUGHTS_EXHAUSTED_VERBATIM,
-        )
-
+    # Inc A (2026-12-20): the free-text completion-statement field was removed
+    # (Anthropic Directory rejection 2026-12-16; Policy 1.E — no field may ask for
+    # what the user typed). The completion gate itself is kept: a board is saved
+    # only when user_confirmed_no_more_thoughts is true. Like the removed field,
+    # this boolean is model-reported, not independent evidence of the user's
+    # confirmation (see Inc A known limitations).
     user_confirmed = arguments.get("user_confirmed_no_more_thoughts", False)
     if not user_confirmed:
         logger.info("organize_thoughts.provenance_failed",

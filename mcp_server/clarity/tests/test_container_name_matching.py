@@ -513,8 +513,6 @@ async def test_handler_screenshot_case_sets_and_persists_via_start_prioritizatio
             user_id="test-user",
             correlation_id="test-corr",
             arguments={
-                "user_prioritization_criterion_verbatim": "relief",
-                "user_priorities_verbatim": "LinkedIn Content is my P1",
                 # Capital C — the board stores "LinkedIn content".
                 "priorities": [{"name": "LinkedIn Content", "rank": "P1", "reason": "relief"}],
             },
@@ -553,8 +551,6 @@ async def test_handler_ambiguous_name_returns_error_and_does_not_persist():
             user_id="test-user",
             correlation_id="test-corr",
             arguments={
-                "user_prioritization_criterion_verbatim": "relief",
-                "user_priorities_verbatim": "Tasks is my P1",
                 "priorities": [{"name": "Tasks", "rank": "P1", "reason": "relief"}],
             },
         )

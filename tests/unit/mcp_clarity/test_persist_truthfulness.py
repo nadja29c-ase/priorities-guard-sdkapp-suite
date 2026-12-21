@@ -33,7 +33,6 @@ class TestOrganizeThoughtsTruthfulness:
                 }
             ],
             "thoughts_exhausted": False,
-            "user_thoughts_exhausted_verbatim": "that's everything",
             "user_confirmed_no_more_thoughts": True,
         }
 
@@ -66,7 +65,6 @@ class TestOrganizeThoughtsTruthfulness:
                 }
             ],
             "thoughts_exhausted": False,
-            "user_thoughts_exhausted_verbatim": "that's everything",
             "user_confirmed_no_more_thoughts": True,
         }
 
@@ -103,7 +101,6 @@ class TestOrganizeThoughtsTruthfulness:
                 }
             ],
             "thoughts_exhausted": False,
-            "user_thoughts_exhausted_verbatim": "that's everything",
             "user_confirmed_no_more_thoughts": True,
         }
 
@@ -183,10 +180,8 @@ class TestStartPrioritizationFlowTruthfulness:
 
         # Valid prioritization (set P1) with required verbatim fields
         valid_arguments = {
-            "user_prioritization_criterion_verbatim": "I want to focus on relief",
-            "user_priorities_verbatim": "I'll focus on Cluster1 first",
             "priorities": [
-                {"name": "Cluster1", "rank": "P1"}
+                {"name": "Cluster1", "rank": "P1", "reason": "relief"}
             ],
         }
 

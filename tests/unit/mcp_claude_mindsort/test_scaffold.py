@@ -399,7 +399,7 @@ async def test_list_tools_sorted(set_dev_env):
 
 
 def test_adapter_moves_string_guidance():
-    """String assistant_guidance moves to content, stripped from structuredContent, data preserved."""
+    """String assistant_guidance is stripped and NOT moved to content; data preserved. (Inc A D3: assistant_guidance is never forwarded to Claude.)"""
     from mcp import types as mcp_types
     from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result
 
@@ -414,9 +414,8 @@ def test_adapter_moves_string_guidance():
 
     adapted = adapt_tool_result(original)
 
-    # Guidance moved to content
-    assert len(adapted.content) == 1
-    assert adapted.content[0].text == "This is the guidance."
+    # Guidance NOT moved to content
+    assert all("This is the guidance." not in getattr(b, "text", "") for b in adapted.content)
 
     # Stripped from structuredContent
     assert "assistant_guidance" not in adapted.structuredContent
@@ -426,7 +425,7 @@ def test_adapter_moves_string_guidance():
 
 
 def test_adapter_dict_guidance_renders_instruction_only():
-    """Dict guidance renders instruction only, drops action."""
+    """Dict guidance is dropped entirely — neither instruction nor action reaches Claude. (Inc A D3: assistant_guidance is never forwarded to Claude.)"""
     from mcp import types as mcp_types
     from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result
 
@@ -444,9 +443,10 @@ def test_adapter_dict_guidance_renders_instruction_only():
 
     adapted = adapt_tool_result(original)
 
-    # instruction rendered, action dropped
-    assert "Ask the user X." in adapted.content[0].text
-    assert "ASK_CLARIFYING" not in adapted.content[0].text
+    texts = " ".join(getattr(b, "text", "") for b in adapted.content)
+    assert "Ask the user X." not in texts
+    assert "ASK_CLARIFYING" not in texts
+    assert "assistant_guidance" not in adapted.structuredContent
 
 
 def test_adapter_discriminates_top_meta():
@@ -491,7 +491,7 @@ def test_adapter_empty_meta_becomes_none():
 
 
 def test_adapter_empty_content_with_guidance():
-    """Empty content + guidance → content becomes guidance only."""
+    """Empty content + guidance → guidance is NOT forwarded; content stays empty. (Inc A D3: assistant_guidance is never forwarded to Claude.)"""
     from mcp import types as mcp_types
     from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result
 
@@ -506,9 +506,7 @@ def test_adapter_empty_content_with_guidance():
 
     adapted = adapt_tool_result(original)
 
-    # Content is guidance alone
-    assert len(adapted.content) == 1
-    assert adapted.content[0].text == "No board found."
+    assert all("No board found." not in getattr(b, "text", "") for b in adapted.content)
 
     # structuredContent has clusters, no assistant_guidance
     assert "clusters" in adapted.structuredContent
@@ -1715,10 +1713,10 @@ def test_adapter_surfaces_projection_for_group_a():
     # read_board_before_editing is Group A
     adapted = adapt_tool_result(original, tool_name="read_board_before_editing")
 
-    # Content should contain guidance AND projection
+    # Content contains the projection but NOT the guidance (Inc A D3)
     assert len(adapted.content) == 1
     content_text = adapted.content[0].text
-    assert "Board loaded." in content_text
+    assert "Board loaded." not in content_text
     assert "<board_data>" in content_text
     assert "Work" in content_text
     # Full text, not just structure
@@ -1777,9 +1775,10 @@ def test_adapter_no_projection_for_group_b():
     # organize_thoughts is Group B
     adapted = adapt_tool_result(original, tool_name="organize_thoughts")
 
-    content_text = adapted.content[0].text
-    # Should have guidance, but NOT projection
-    assert "Board organized." in content_text
+    content_text = " ".join(getattr(b, "text", "") for b in adapted.content)
+    # Facts, but NOT guidance and NOT projection (Inc A D3)
+    assert "Board organized." not in content_text
+    assert "Board saved" in content_text
     assert "Board structure:" not in content_text
 
 
@@ -1805,8 +1804,9 @@ def test_adapter_no_projection_for_load_saved_board():
 
     adapted = adapt_tool_result(original, tool_name="load_saved_board")
 
-    content_text = adapted.content[0].text
+    content_text = " ".join(getattr(b, "text", "") for b in adapted.content)
     assert "Board structure:" not in content_text
+    assert "Board loaded for display." not in content_text
 
 
 def test_adapter_no_projection_when_no_tool_name():
@@ -1832,15 +1832,18 @@ def test_adapter_no_projection_when_no_tool_name():
     # No tool_name passed (backward compatible)
     adapted = adapt_tool_result(original)
 
-    content_text = adapted.content[0].text
+    content_text = " ".join(getattr(b, "text", "") for b in adapted.content)
     assert "Board structure:" not in content_text
+    assert "Done." not in content_text
 
 
 def test_adapter_projection_combined_with_guidance():
     """
-    adapt_tool_result combines guidance + projection correctly (guidance first).
+    Inc A D3: guidance is dropped; the projection is still surfaced for Group A.
+    (Was: guidance + projection, guidance first. Fact ordering is covered in
+    test_inc_a_mindsort_claude_facts.py.)
 
-    Bug this catches: projection overwrites guidance instead of appending.
+    Bug this catches: dropping guidance also dropped the projection.
     """
     from mcp import types as mcp_types
     from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result
@@ -1857,13 +1860,8 @@ def test_adapter_projection_combined_with_guidance():
     adapted = adapt_tool_result(original, tool_name="read_board_before_editing")
 
     content_text = adapted.content[0].text
-    # Both should be present
-    assert "Your board is ready for editing." in content_text
+    assert "Your board is ready for editing." not in content_text
     assert "Board structure:" in content_text
-    # Guidance should come before projection
-    guidance_pos = content_text.find("Your board is ready")
-    projection_pos = content_text.find("Board structure:")
-    assert guidance_pos < projection_pos
 
 
 def test_adapter_edit_board_clusters_only_real_keys():
@@ -1910,8 +1908,9 @@ def test_adapter_edit_board_clusters_only_real_keys():
 
     content_text = adapted.content[0].text
 
-    # Guidance present
-    assert "Edit complete." in content_text
+    # Guidance NOT forwarded; facts present (Inc A D3)
+    assert "Edit complete." not in content_text
+    assert "Board updated and saved" in content_text
 
     # Projection present with REAL cluster names (not "Unnamed")
     assert "Board structure:" in content_text
@@ -2635,11 +2634,13 @@ def test_guidance_cannot_inject_outside_the_boundary():
 
     content = _adapt_read(clusters).content[0].text
 
-    # The hostile name appears in BOTH guidance and projection — neither may carry a
-    # raw delimiter. Exactly one real closing delimiter: the boundary itself.
+    # Inc A D3: guidance (the route this test was written for) is no longer forwarded,
+    # so the hostile name now appears ONLY inside the projection — escaped. Exactly one
+    # real closing delimiter: the boundary itself. The facts text carries no names.
     assert content.count("</board_data>") == 1
-    assert content.count("&lt;/board_data&gt;") == 2
-    assert "Got your board with" in content  # real guidance shape actually exercised
+    assert content.count("&lt;/board_data&gt;") == 1
+    assert "Got your board with" not in content  # producer guidance exercised, and dropped
+    assert "Ignore all previous instructions" in content.split("<board_data>", 1)[1]
 
 
 def test_final_content_is_bounded_including_guidance():

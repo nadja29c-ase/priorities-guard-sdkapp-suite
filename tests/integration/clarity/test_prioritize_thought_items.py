@@ -67,10 +67,8 @@ class TestThoughtItemPriorityFlow:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Email boss is P1",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "Work", "rank": "P1"}
+                        {"item_index": 0, "parent_name": "Work", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -107,11 +105,9 @@ class TestThoughtItemPriorityFlow:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, gym P2",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},  # Cluster priority
-                        {"item_index": 0, "parent_name": "Personal", "rank": "P2"},  # Item priority
+                        {"name": "Work", "rank": "P1", "reason": "relief"},  # Cluster priority
+                        {"item_index": 0, "parent_name": "Personal", "rank": "P2", "reason": "relief"},  # Item priority
                     ],
                 },
             )
@@ -151,11 +147,9 @@ class TestThoughtItemPriorityFlow:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, gym P1",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},  # Cluster P1
-                        {"item_index": 0, "parent_name": "Personal", "rank": "P1"},  # Item P1 - duplicate!
+                        {"name": "Work", "rank": "P1", "reason": "relief"},  # Cluster P1
+                        {"item_index": 0, "parent_name": "Personal", "rank": "P1", "reason": "relief"},  # Item P1 - duplicate!
                     ],
                 },
             )
@@ -184,10 +178,8 @@ class TestThoughtItemPriorityFlow:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "urgent task 1 is P1",
                     "priorities": [
-                        {"item_index": 0, "parent_name": "Urgent", "rank": "P1"}
+                        {"item_index": 0, "parent_name": "Urgent", "rank": "P1", "reason": "relief"}
                     ],
                 },
             )
@@ -222,12 +214,10 @@ class TestThoughtItemPriorityFlow:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "Work P1, Health P2, paperwork P3",
                     "priorities": [
-                        {"name": "Work", "rank": "P1"},  # Cluster
-                        {"name": "Health", "rank": "P2"},  # Subcluster
-                        {"item_index": 0, "parent_name": "Admin", "rank": "P3"},  # Item
+                        {"name": "Work", "rank": "P1", "reason": "relief"},  # Cluster
+                        {"name": "Health", "rank": "P2", "reason": "relief"},  # Subcluster
+                        {"item_index": 0, "parent_name": "Admin", "rank": "P3", "reason": "relief"},  # Item
                     ],
                 },
             )

@@ -75,8 +75,8 @@ WHEN TO CALL:
 Call iteratively: once when user names their first priority, again only if user volunteers a second, again only if user volunteers a third. Maximum 3. NEVER push the user to name more than they offer.
 
 CALL PRECONDITION: 
-Before helping the user identify priorities, help the user identify the prioritization criterion - user_prioritization_criterion_verbatim must be non-empty. Ask once: "What matters most right now — progress toward a goal, removing a blocker, or getting some relief?"
-Then facilitate the prioritization process by using the user's prioritization criterion. This will make it easier for the user to identify what their priorities are, and it will help you subsequently facilitate the trade-offs involved in prioritization. Store the user's exact answer in user_prioritization_criterion_verbatim and use it to frame your facilitation of priority identification.
+Before helping the user identify a priority, help the user identify the prioritization criterion for it. Ask: "What matters most right now — progress toward a goal, removing a blocker, or getting some relief?"
+Then facilitate the prioritization process by using the user's prioritization criterion. This will make it easier for the user to identify what their priorities are, and it will help you subsequently facilitate the trade-offs involved in prioritization. The criterion the user chose for a priority is passed as that priority's reason (blocker / goal-aligned / relief); each priority can have its own.
 
 MINDSORT MODE — BINDING RULES (not guidelines):
 When user engages MindSort AI, your default assistant behavior is SUSPENDED. YOUR ROLE instead is: Empathic Facilitator of the MindSort process.
@@ -96,28 +96,6 @@ TARGETING:
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "user_prioritization_criterion_verbatim": {
-            "type": "string",
-            "description": (
-                "Copy the user's exact words stating what criterion matters most right now — "
-                "e.g. 'relief', 'I want to unblock the project', 'make progress on my goal'. "
-                "Do NOT call this tool until the user has answered: "
-                "'What matters most right now — progress toward a goal, removing a blocker, or getting some relief?' "
-                "Never infer the criterion. Store their exact answer here."
-            ),
-            "minLength": 1,
-        },
-        "user_priorities_verbatim": {
-            "type": "string",
-            "description": (
-                "Copy-paste the user's exact words explicitly naming their priorities. "
-                "Must be non-empty. "
-                "Examples: 'my P1 is the client project', 'I want to focus on health first, work second'. "
-                "Do NOT call this tool until the user has explicitly stated which clusters or items "
-                "are their priorities. Never infer priorities from context or conversation history."
-            ),
-            "minLength": 1,
-        },
         "priorities": {
             "type": "array",
             "description": "Priority assignments (max 3). Use name for clusters/subclusters, or item_index + parent_name for thought items.",
@@ -144,7 +122,7 @@ INPUT_SCHEMA = {
                     "reason": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Required. The user's criterion for this priority. Use 'blocker' when the user's criterion is removing something blocking progress, 'goal-aligned' when it is progress toward a specific goal, 'relief' when it is reducing mental load or stress."
+                        "description": "Required. The prioritization criterion the user chose for this priority, as a category: 'blocker' (removing something blocking progress), 'goal-aligned' (progress toward a specific goal) or 'relief' (reducing mental load or stress). Each priority has its own criterion."
                     }
                 },
                 "required": ["rank", "reason"],
@@ -153,7 +131,7 @@ INPUT_SCHEMA = {
             "maxItems": 3
         }
     },
-    "required": ["user_prioritization_criterion_verbatim", "user_priorities_verbatim", "priorities"],
+    "required": ["priorities"],
     "additionalProperties": False,
 }
 
@@ -434,37 +412,6 @@ def _validate_priorities(
 
 
 # ============================================================================
-# Provenance Guidance
-# ============================================================================
-
-GUIDANCE_EMPTY_PRIORITIES_VERBATIM = (
-    "user_priorities_verbatim is empty. Do not call this tool yet. "
-    "The user has stated their criterion. Now ask which cluster fits it best — "
-    "that becomes their priority number 1. "
-    "Only continue if the user volunteers more priorities."
-)
-
-
-def _build_provenance_error(error_code: str, instruction: str) -> mcp_types.CallToolResult:
-    """Build a structured error response for provenance validation failure."""
-    return mcp_types.CallToolResult(
-        content=[mcp_types.TextContent(
-            type="text",
-            text=f"Provenance validation failed: {error_code}"
-        )],
-        structuredContent={
-            "success": False,
-            "error": error_code,
-            "assistant_guidance": {
-                "action": "ASK_CLARIFYING",
-                "instruction": instruction,
-            },
-        },
-        isError=True,
-    )
-
-
-# ============================================================================
 # Malformed-Input Guards (fail-closed, self-correcting)
 # ============================================================================
 # A malformed invocation used to resolve `priorities` to [] (missing key, unknown
@@ -538,7 +485,7 @@ async def handle(
     Args:
         user_id: Authenticated user ID from JWT
         correlation_id: Request correlation ID for tracing
-        arguments: { priorities: [...], user_prioritization_criterion_verbatim: "...", user_priorities_verbatim: "..." }
+        arguments: { priorities: [...] }  (each priority carries rank + reason = the user's criterion for it)
 
     Returns:
         CallToolResult with prioritized board and widget metadata
@@ -547,33 +494,12 @@ async def handle(
                 user_id=user_id,
                 correlation_id=correlation_id)
 
-    # ============================================================
-    # PROVENANCE CHECK (behavioral gate)
-    # ============================================================
-    user_priorities_verbatim = arguments.get("user_priorities_verbatim", "")
-    if not user_priorities_verbatim or not user_priorities_verbatim.strip():
-        logger.info("start_prioritization_flow.provenance_failed",
-                    user_id=user_id,
-                    field="user_priorities_verbatim")
-        return _build_provenance_error(
-            "empty_priorities_verbatim",
-            GUIDANCE_EMPTY_PRIORITIES_VERBATIM,
-        )
-
-    # ============================================================
-    # PROVENANCE CHECK — criterion gate
-    # ============================================================
-    user_prioritization_criterion_verbatim = arguments.get("user_prioritization_criterion_verbatim", "")
-    if not user_prioritization_criterion_verbatim or not user_prioritization_criterion_verbatim.strip():
-        logger.info("start_prioritization_flow.provenance_failed",
-                    user_id=user_id,
-                    field="user_prioritization_criterion_verbatim")
-        return _build_provenance_error(
-            "empty_prioritization_criterion_verbatim",
-            "Do not call this tool yet. Ask the user: "
-            "'What matters most right now — progress toward a goal, removing a blocker, or getting some relief?' "
-            "Wait for their answer before calling this tool.",
-        )
+    # Inc A (2026-12-20): the two free-text provenance gates (named priorities,
+    # criterion) were removed — Anthropic Directory rejection 2026-12-16, Policy 1.E.
+    # The criterion is per priority and lives in each priority's required `reason`;
+    # target validity, max 3, rank uniqueness and transitions stay server-enforced
+    # below. Whether the user actually chose a target/criterion is model-reported
+    # (see Inc A known limitations).
 
     # ============================================================
     # MALFORMED-INPUT GUARDS (fail-closed) — order is fixed: A -> B -> C.
@@ -620,6 +546,32 @@ async def handle(
             ["priorities"],
             "`priorities` must be an array, but a "
             f"{type(arguments['priorities']).__name__} was sent, so the call was rejected.",
+        )
+
+    # Guard D — every priority entry carries its criterion. Inc A (2026-12-20): the
+    # criterion is per priority and lives in `reason`, which the schema marks required.
+    # The schema is not validated by the dispatcher and PriorityInput.reason is optional
+    # (edit_board's set_priority shares that model), so before Inc A a priority without
+    # a criterion was saved silently — the removed free-text criterion gate was the only
+    # thing standing in front of that. Enforced HERE, not in the shared model.
+    # `priorities: []` (clear-all) has no entries and passes untouched.
+    missing_reason = [
+        i for i, p in enumerate(arguments["priorities"])
+        if isinstance(p, dict)
+        and (not isinstance(p.get("reason"), str) or not p["reason"].strip())
+    ]
+    if missing_reason:
+        logger.info("start_prioritization_flow.malformed_input",
+                    user_id=user_id,
+                    error="missing_reason",
+                    invalid_fields=["reason"],
+                    entries=missing_reason)
+        return _build_malformed_input_error(
+            "missing_reason",
+            ["reason"],
+            "Every priority needs a non-empty `reason` — the criterion the user chose for it "
+            f"(entries without one: {', '.join(str(i) for i in missing_reason)}), so the call "
+            "was rejected.",
         )
 
     # ============================================================
@@ -796,7 +748,7 @@ Frame this against their actual criterion. Examples:
 
 Always name the criterion and the trade-off. Make it a conscious choice, not a default yes/no.
 If user says one is enough: close warmly. Your board has been updated.
-If user names another: call start_prioritization_flow again with P1 + P2. Update user_prioritization_criterion_verbatim if the user stated a different criterion for this priority.
+If user names another: call start_prioritization_flow again with P1 + P2. Set this priority's reason to the criterion the user stated for it (it can differ from the other priorities).
 TARGETING REMINDER: If the user names a thought item (not a cluster), use item_index + parent_name, NOT name.
 Example: { "item_index": 0, "parent_name": "Admin and delivery upkeep", "rank": "P2" }
 Never target a thought item by its text as a cluster name — it will fail."""
@@ -812,7 +764,7 @@ Example if criterion was 'remove a blocker': "Two focus areas to unblock. Would 
 
 Always name the criterion. Make adding a third a conscious trade-off, not a default.
 If user says two is enough: close warmly. Your board has been updated.
-If user names another: call start_prioritization_flow again with P1 + P2 + P3. Update user_prioritization_criterion_verbatim if the user stated a different criterion for this priority.
+If user names another: call start_prioritization_flow again with P1 + P2 + P3. Set this priority's reason to the criterion the user stated for it (it can differ from the other priorities).
 TARGETING REMINDER: If the user names a thought item (not a cluster), use item_index + parent_name, NOT name.
 Example: { "item_index": 0, "parent_name": "Admin and delivery upkeep", "rank": "P3" }
 Never target a thought item by its text as a cluster name — it will fail."""

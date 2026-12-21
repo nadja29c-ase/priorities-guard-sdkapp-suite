@@ -71,8 +71,6 @@ async def _set_p1(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "the client work is my number one",
             "priorities": [{"name": "Client work", "rank": "P1", "reason": "blocker"}],
         },
     )
@@ -94,8 +92,6 @@ async def test_production_malformed_shape_fails_closed_and_preserves_p1(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "admin is my number two",
             "priority_1": "Admin",
             "priority_1_parent_cluster": "Admin",
         },
@@ -123,8 +119,6 @@ async def test_missing_priorities_key_preserves_p1(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "admin is my number two",
         },
     )
 
@@ -146,8 +140,6 @@ async def test_non_list_priorities_preserves_p1(store, bad_value):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "admin is my number two",
             "priorities": bad_value,
         },
     )
@@ -172,8 +164,6 @@ async def test_explicit_empty_list_still_clears_and_persists(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "clear them, I want to start over",
             "priorities": [],
         },
     )
@@ -197,8 +187,6 @@ async def test_cumulative_retry_after_rejection_restores_intent(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "admin is my number two",
             "priority_2": "Admin",
         },
     )
@@ -208,8 +196,6 @@ async def test_cumulative_retry_after_rejection_restores_intent(store):
         user_id="acceptance-user",
         correlation_id="acceptance-corr",
         arguments={
-            "user_prioritization_criterion_verbatim": CRITERION,
-            "user_priorities_verbatim": "admin is my number two",
             "priorities": [
                 {"name": "Client work", "rank": "P1", "reason": "blocker"},
                 {"name": "Admin", "rank": "P2", "reason": "blocker"},

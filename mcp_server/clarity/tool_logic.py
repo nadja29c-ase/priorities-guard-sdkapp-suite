@@ -89,7 +89,7 @@ STEP 4 — ASK THE CRITERION QUESTION:
 Say EXACTLY this — do not rephrase, do not add bullet points, do not change the structure. Bold the question as shown:
 "**What matters most right now — progress toward a goal, removing a blocker, or getting some relief?**"
 
-Wait for the user's answer. Store it in user_prioritization_criterion_verbatim.
+Wait for the user's answer. It becomes the reason (criterion) of the priority the user then names.
 Then ask which cluster, subcluster, or specific item on the board fits that criterion best. A cluster name is fine as a starting point — but if the user names a cluster, ask if there is a more specific subcluster or item within it that is the real focus, or if the whole cluster is what they mean. What the user confirms becomes priority number 1.
 Call start_prioritization_flow immediately when the user names it."""
     else:

@@ -1,173 +1,105 @@
 """
-Unit tests for Clarity verbatim provenance gates.
+Unit tests for MindSort's server-side gates after Inc A (2026-12-20).
 
-Tests the behavioral gates on organize_thoughts and start_prioritization_flow
-that require explicit user confirmation before tool execution.
+Until Inc A these tested the free-text provenance gates (`*_verbatim` fields), removed
+after the Anthropic Directory rejection of 2026-12-16 (Policy 1.E). What remains, and is
+tested here, are the deterministic gates:
+
+- organize_thoughts saves only when user_confirmed_no_more_thoughts is true;
+- start_prioritization_flow rejects the removed fields (unknown keys) and any priority
+  without a criterion (`reason`), before reading or writing the board.
+
+What these tests do NOT prove: that the user actually confirmed or chose anything —
+the booleans and reasons are model-reported (Clarity_known_limitations.md §7).
 """
 
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from mcp import types as mcp_types
+
+CLUSTERS = [{"cluster_name": "Home", "thought_items": ["fix tap", "buy present"]}]
 
 
-class TestOrganizeThoughtsProvenanceGate:
-    """Tests for organize_thoughts user_thoughts_exhausted_verbatim gate."""
+class TestOrganizeThoughtsCompletionGate:
+    """organize_thoughts: completion gate without any free-text field."""
 
     @pytest.mark.asyncio
-    async def test_empty_string_returns_provenance_error(self):
-        """Empty user_thoughts_exhausted_verbatim returns provenance error."""
+    @pytest.mark.parametrize("args", [
+        {"clusters": CLUSTERS},
+        {"clusters": CLUSTERS, "user_confirmed_no_more_thoughts": False, "thoughts_exhausted": True},
+    ])
+    async def test_unconfirmed_is_rejected_and_nothing_saved(self, args):
+        """Would still pass: a gate that rejects for a different error code."""
         from mcp_server.clarity.tools.organize_thoughts import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_thoughts_exhausted_verbatim": "",
-                "clusters": [{"cluster_name": "Test", "thought_items": ["item1"]}],
-            },
-        )
-
+        with patch("mcp_server.clarity.tools.organize_thoughts.persist_cluster",
+                   new_callable=AsyncMock) as persist:
+            result = await handle(user_id="test", correlation_id="test", arguments=args)
         assert result.isError is True
-        assert result.structuredContent is not None
-        assert result.structuredContent["error"] == "empty_thoughts_exhausted_verbatim"
-        assert result.structuredContent["assistant_guidance"]["action"] == "ASK_CLARIFYING"
+        assert result.structuredContent["error"] == "thoughts_not_confirmed"
+        persist.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_missing_field_returns_provenance_error(self):
-        """Missing user_thoughts_exhausted_verbatim returns provenance error."""
+    async def test_confirmed_saves_without_any_verbatim_field(self):
+        """Would still pass: a save with the wrong cluster payload."""
         from mcp_server.clarity.tools.organize_thoughts import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "clusters": [{"cluster_name": "Test", "thought_items": ["item1"]}],
-            },
-        )
-
-        assert result.isError is True
-        assert result.structuredContent is not None
-        assert result.structuredContent["error"] == "empty_thoughts_exhausted_verbatim"
-
-    @pytest.mark.asyncio
-    async def test_whitespace_only_returns_provenance_error(self):
-        """Whitespace-only user_thoughts_exhausted_verbatim returns provenance error."""
-        from mcp_server.clarity.tools.organize_thoughts import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_thoughts_exhausted_verbatim": "   ",
-                "clusters": [{"cluster_name": "Test", "thought_items": ["item1"]}],
-            },
-        )
-
-        assert result.isError is True
-        assert result.structuredContent["error"] == "empty_thoughts_exhausted_verbatim"
-
-    @pytest.mark.asyncio
-    async def test_non_empty_verbatim_proceeds_past_gate(self):
-        """Non-empty user_thoughts_exhausted_verbatim proceeds past provenance gate."""
-        from mcp_server.clarity.tools.organize_thoughts import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_thoughts_exhausted_verbatim": "that's it",
-                "clusters": [{"cluster_name": "Test", "thought_items": ["item1"]}],
-            },
-        )
-
-        # Should NOT return provenance error - may return success or validation error
-        if result.structuredContent:
-            assert result.structuredContent.get("error") != "empty_thoughts_exhausted_verbatim"
-
-
-class TestStartPrioritizationFlowProvenanceGate:
-    """Tests for start_prioritization_flow user_priorities_verbatim gate."""
-
-    @pytest.mark.asyncio
-    async def test_empty_string_returns_provenance_error(self):
-        """Empty user_priorities_verbatim returns provenance error."""
-        from mcp_server.clarity.tools.start_prioritization_flow import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_prioritization_criterion_verbatim": "relief",
-                "user_priorities_verbatim": "",
-                "priorities": [{"name": "Test", "rank": "P1"}],
-            },
-        )
-
-        assert result.isError is True
-        assert result.structuredContent is not None
-        assert result.structuredContent["error"] == "empty_priorities_verbatim"
-        assert result.structuredContent["assistant_guidance"]["action"] == "ASK_CLARIFYING"
-
-    @pytest.mark.asyncio
-    async def test_missing_field_returns_provenance_error(self):
-        """Missing user_priorities_verbatim returns provenance error."""
-        from mcp_server.clarity.tools.start_prioritization_flow import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_prioritization_criterion_verbatim": "relief",
-                "priorities": [{"name": "Test", "rank": "P1"}],
-            },
-        )
-
-        assert result.isError is True
-        assert result.structuredContent is not None
-        assert result.structuredContent["error"] == "empty_priorities_verbatim"
-
-    @pytest.mark.asyncio
-    async def test_whitespace_only_returns_provenance_error(self):
-        """Whitespace-only user_priorities_verbatim returns provenance error."""
-        from mcp_server.clarity.tools.start_prioritization_flow import handle
-
-        result = await handle(
-            user_id="test",
-            correlation_id="test",
-            arguments={
-                "user_prioritization_criterion_verbatim": "relief",
-                "user_priorities_verbatim": "   ",
-                "priorities": [{"name": "Test", "rank": "P1"}],
-            },
-        )
-
-        assert result.isError is True
-        assert result.structuredContent["error"] == "empty_priorities_verbatim"
-
-    @pytest.mark.asyncio
-    async def test_non_empty_verbatim_proceeds_past_gate(self):
-        """Non-empty user_priorities_verbatim proceeds past provenance gate."""
-        from mcp_server.clarity.tools.start_prioritization_flow import handle
-
-        with patch("mcp_server.clarity.tools.start_prioritization_flow.get_cluster", new_callable=AsyncMock) as mock_get, \
-             patch("mcp_server.clarity.tools.start_prioritization_flow.persist_cluster", new_callable=AsyncMock):
-            mock_get.return_value = {
-                "cluster_data": {
-                    "clusters": [{"cluster_name": "Test", "thought_items": ["item1"], "subclusters": []}]
-                }
-            }
-
+        with patch("mcp_server.clarity.tools.organize_thoughts.persist_cluster",
+                   new_callable=AsyncMock) as persist:
+            persist.return_value = "cid-1"
             result = await handle(
-                user_id="test",
-                correlation_id="test",
-                arguments={
-                    "user_prioritization_criterion_verbatim": "relief",
-                    "user_priorities_verbatim": "my P1 is the work cluster",
-                    "priorities": [{"name": "Test", "rank": "P1"}],
-                },
+                user_id="test", correlation_id="test",
+                arguments={"clusters": CLUSTERS, "user_confirmed_no_more_thoughts": True,
+                           "thoughts_exhausted": True},
             )
+        assert not result.isError
+        persist.assert_called_once()
 
-            # Should NOT return provenance error - may return success or validation error
-            if result.structuredContent:
-                assert result.structuredContent.get("error") != "empty_priorities_verbatim"
+    def test_schema_has_no_verbatim_field(self):
+        from mcp_server.clarity.tools.organize_thoughts import INPUT_SCHEMA
+        assert not [k for k in INPUT_SCHEMA["properties"] if "verbatim" in k]
+        assert "user_confirmed_no_more_thoughts" in INPUT_SCHEMA["required"]
+
+
+class TestStartPrioritizationFlowGates:
+    """start_prioritization_flow: removed fields rejected; criterion required per priority."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("args,code", [
+        ({"user_priorities_verbatim": "Test is my P1",
+          "priorities": [{"name": "Test", "rank": "P1", "reason": "relief"}]}, "unknown_top_level_fields"),
+        ({"user_prioritization_criterion_verbatim": "relief",
+          "priorities": [{"name": "Test", "rank": "P1", "reason": "relief"}]}, "unknown_top_level_fields"),
+        ({"priorities": [{"name": "Test", "rank": "P1"}]}, "missing_reason"),
+        ({"priorities": [{"name": "Test", "rank": "P1", "reason": "  "}]}, "missing_reason"),
+    ])
+    async def test_rejected_before_any_read_or_write(self, args, code):
+        """Would still pass: a guard that fires after a read but before the write."""
+        from mcp_server.clarity.tools.start_prioritization_flow import handle
+        with patch("mcp_server.clarity.tools.start_prioritization_flow.get_cluster",
+                   new_callable=AsyncMock) as get, \
+             patch("mcp_server.clarity.tools.start_prioritization_flow.persist_cluster",
+                   new_callable=AsyncMock) as persist:
+            result = await handle(user_id="test", correlation_id="test", arguments=args)
+        assert result.isError is True
+        assert result.structuredContent["error"] == code
+        assert result.structuredContent["state_modified"] is False
+        get.assert_not_called()
+        persist.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_valid_priority_with_reason_is_saved(self):
+        """Would still pass: the reason saved under a different key."""
+        from mcp_server.clarity.tools.start_prioritization_flow import handle
+        with patch("mcp_server.clarity.tools.start_prioritization_flow.get_cluster",
+                   new_callable=AsyncMock) as get, \
+             patch("mcp_server.clarity.tools.start_prioritization_flow.persist_cluster",
+                   new_callable=AsyncMock) as persist:
+            get.return_value = {"cluster_data": {"clusters": [
+                {"cluster_name": "Test", "thought_items": ["item1"], "subclusters": []}]}}
+            persist.return_value = "cid-1"
+            result = await handle(
+                user_id="test", correlation_id="test",
+                arguments={"priorities": [{"name": "Test", "rank": "P1", "reason": "blocker"}]},
+            )
+        assert not result.isError
+        persist.assert_called_once()
+        assert result.structuredContent["clusters"][0]["priority"] == {"rank": "P1", "reason": "blocker"}

@@ -143,7 +143,6 @@ class TestDiagnosticWidgetToolStructure:
                 user_id="test-user",
                 correlation_id="test-corr",
                 arguments={
-                    "user_thoughts_exhausted_verbatim": "that's everything",
                     "user_confirmed_no_more_thoughts": True,
                     "thoughts_exhausted": True,
                     "clusters": [
