@@ -27,6 +27,9 @@ instructions about how Claude should respond.
 
 **What data we collect and keep**
 
-No conversation text is requested or stored. MindSort stores the user's board: the thoughts the user
-asked to organize, grouped into clusters, with any tags and priorities. The removed fields were never
-sent to our backend or stored.
+We removed the fields. No tool requests the user's message text any more. Until this version, our
+MCP server received those fields with each call to these two tools; it used them only to check that
+they were not empty, and never stored or logged their content.
+
+MindSort stores the user's board: the thoughts the user asked to organize, grouped into clusters,
+with any tags and priorities.
