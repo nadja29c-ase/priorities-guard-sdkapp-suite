@@ -4,6 +4,8 @@
 deployed (merging deploys — only with your OK). Before the first run, I confirm on Render that the
 deployed commit is the reviewed Inc A commit and record it here: deployed commit: **`3e083c4`** — Render deploy `dep-dckhgucs728c73cuocs0`, live since **2026-12-21 12:17:24 UTC** (verified via the Render API).
 
+**Follow-up retest (S3 × 5, S4 × 5, S8 × 5) runs on:** deployed commit **`30ed5ba`** — Render deploy `dep-dckhng67bikc7386vsk0`, live since **2026-12-21 12:31:11 UTC** (verified via the Render API). Remove and re-add the connector before the first retest run.
+
 **No baseline runs** (G2 dropped 2026-12-21: your historical results are the comparison point).
 
 **Where:** claude.ai on the web, MindSort AI connector connected, your own account. After the deploy,
