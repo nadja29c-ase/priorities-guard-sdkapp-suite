@@ -60,7 +60,7 @@ _CLAUDE_DESCRIPTION_OVERRIDES: dict[str, str] = {
     "delete_my_data": """
 Permanently deletes the user's saved MindSort AI board: all clusters, thought items, tags and priorities. This cannot be undone. It deletes MindSort AI board data only, not the user's account.
 
-Precondition: the user has explicitly asked to delete their MindSort AI board. The tool is annotated as destructive, so Claude asks for approval before it runs unless the user's permission settings let it run automatically.
+Precondition: the user has explicitly asked to delete their MindSort AI board.
 """,
 
     "organize_thoughts": """
@@ -125,7 +125,7 @@ Four or more new thoughts, ambiguous placement, or requests to reorganize the bo
 
 Initial priority selection based on a prioritization criterion uses start_prioritization_flow rather than edit_board.
 
-Thought items can be targeted by exact text, with parent_name when duplicate text exists. If both text and item_index are supplied, item_index takes precedence.
+Thought items can be targeted by their text as it appears on the board (matching ignores letter case and leading or trailing spaces), with parent_name when the same text appears in more than one place. If both text and item_index are supplied, item_index takes precedence.
 """,
 }
 
@@ -135,6 +135,25 @@ Thought items can be targeted by exact text, with parent_name when duplicate tex
 # are never touched here — they stay sourced from the shared registry, so there is nothing
 # to drift out of sync with its validation rules.
 _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
+    # Inc A review (2026-12-21): the shared text said "the exact text of the thought item".
+    # "exact" is the wording the automated Directory check flags, and it was inaccurate —
+    # matching ignores case and leading/trailing spaces only (board_utils.normalize_name:
+    # strip().lower()). ChatGPT keeps the shared text.
+    "edit_board": {
+        ("properties", "text"): (
+            "For add_thought_item: the text to add. For set_priority, clear_priority and "
+            "delete_thought_item: the text of the thought item to target, as it appears on the "
+            "board — an alternative to item_index. Matching ignores letter case and leading "
+            "or trailing spaces. If item_index is also provided, item_index takes precedence; "
+            "parent_name narrows the match when the same text appears in more than one cluster."
+        ),
+        ("properties", "operations", "items", "properties", "text"): (
+            "For add_thought_item: the text to add. For set_priority, clear_priority and "
+            "delete_thought_item: the text of the thought item to target, as it appears on the "
+            "board (matching ignores letter case and leading or trailing spaces). item_index takes "
+            "precedence if both are provided."
+        ),
+    },
     "organize_thoughts": {
         ("properties", "thoughts_exhausted"): (
             "True when the user has explicitly indicated that the thought-collection "

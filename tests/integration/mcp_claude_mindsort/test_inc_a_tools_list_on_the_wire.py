@@ -41,7 +41,7 @@ _JWK = PyJWK.from_dict({"kty": "RSA", "kid": "inca-kid", "use": "sig", "alg": "R
                         "n": _b64(_n.n, 256), "e": _b64(_n.e, 3)})
 
 VERBATIM_PATTERNS = [r"_verbatim", r"verbatim", r"exact words", r"do not paraphrase",
-                     r"user'?s own words", r"preserve the user'?s wording", r"copy-?paste"]
+                     r"user'?s own words", r"preserve the user'?s wording", r"copy-?paste", r"\bexact\b"]
 
 
 def _token() -> str:
