@@ -78,3 +78,9 @@ live privacy policy EN+DE URLs; EN ToS URL; retention PDF or CSV-authoritative c
 - Keep as information (no blocker status): the risk (privacy policy promises deletion that does not happen; affects live PG) and the two resolution paths (run the jobs, or change the policy wording).
 - Scope of what does not run: 6-month inactivity deletion, 90-day audit-log deletion, expired OAuth code/token/session cleanup, Google idle-connection revoke.
 - PG retention doc corrected (docs only, no deploy): doc/legal/pg_data_retention_and_permission_surface.md — correction notice at top; ✅ → ❌ "Not operating" for 90-day audit log and 6-month inactivity; table rows and §4/§5/§10.2 statements annotated.
+
+## Agent A done (report: inc_b_working/A_widget.md). Main resolution:
+- W17 RESOLVED by main (facts + all 6 handlers read in full): Claude-visible content is never empty. facts_for is non-empty on every success/no-board/empty/delete outcome; where it returns None (backend error has_history=None; spf/edit_board content-only validation errors; delete error/rejected) the handler sets its own non-empty content text (load_saved_board/read_board "Unable to … right now", spf ERROR_* / malformed text, edit_board ERROR_* / "Operation N failed", delete `message`). Persist failures: facts _STORAGE_ERROR + "could not be saved".
+- W-low items (W9, W10, W22, W23 owner judgement, W24 role="text", W29 ext-apps caret pin) → Phase 2 scope/owner decision; widget rebuild + WIDGET_VERSION bump needed.
+- W3 not verified: deployed CLARITY_CLAUDE_MCP_RESOURCE_URL == connector URL (owner/Render env).
+- Agent A did not read in full: canonical doc beyond 420–479 (grep), minified bundle (string search), facts module, most of config.py.
