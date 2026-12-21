@@ -2,7 +2,7 @@
 
 **Version under test:** the Inc A version of MindSort-Claude, **after** it is merged to `main` and
 deployed (merging deploys — only with your OK). Before the first run, I confirm on Render that the
-deployed commit is the reviewed Inc A commit and record it here: `deployed commit: ________`.
+deployed commit is the reviewed Inc A commit and record it here: deployed commit: **`3e083c4`** — Render deploy `dep-dckhgucs728c73cuocs0`, live since **2026-12-21 12:17:24 UTC** (verified via the Render API).
 
 **No baseline runs** (G2 dropped 2026-12-21: your historical results are the comparison point).
 
