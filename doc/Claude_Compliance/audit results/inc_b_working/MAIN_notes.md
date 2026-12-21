@@ -84,3 +84,8 @@ live privacy policy EN+DE URLs; EN ToS URL; retention PDF or CSV-authoritative c
 - W-low items (W9, W10, W22, W23 owner judgement, W24 role="text", W29 ext-apps caret pin) → Phase 2 scope/owner decision; widget rebuild + WIDGET_VERSION bump needed.
 - W3 not verified: deployed CLARITY_CLAUDE_MCP_RESOURCE_URL == connector URL (owner/Render env).
 - Agent A did not read in full: canonical doc beyond 420–479 (grep), minified bundle (string search), facts module, most of config.py.
+
+## Agent D done (report: inc_b_working/D_readiness_cleanup.md). Main verification:
+- R12 CONFIRMED by main (handler bodies read in full): spf.py handle `if not cluster_record:` and edit_board.py handle same — persistence get_cluster error sentinel {"status":"error"} is truthy → cluster_data {} → clusters [] → ERROR_NO_BOARD ("No board found/available. Create one with organize_thoughts first"). During backend outage Claude is told no board exists and pointed to organize_thoughts (which overwrites the board once backend recovers). Shared code. RULE 0a: reported, decision owner.
+- 400 rate (D): 92/325 POST /mcp = 28.3% (12-09..12-21), all 326 B, Claude-User; ~39 not followed by initialize within 5 s.
+- tool.timing n=11 only (retest traffic) — no meaningful p95.
