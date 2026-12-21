@@ -19,6 +19,7 @@
     "bytes": 13793,
     "captured_by": "Inc 09 W7 (curl, HTTP 200, no redirect)",
     "captured_date": "2026-12-17",
+    "note_2026-12-21": "URL now 308-redirects to mcp-apps/getting-started.md; 2026-12-21/getting-started.raw.md is byte-identical to this file",
     "provenance": "fetch only \u2014 not paste-corroborated",
     "sha256": "f18be6566eae45fedd26d50869091ca371ac9c2ddebf7294a54b0ddb3d573a0b",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/cross-compatibility.md"
@@ -110,6 +111,141 @@
     "provenance": "fetch only \u2014 not paste-corroborated",
     "sha256": "e88067279e3cba61ea976d0210db80993f9ad28e9b868f7588f011b280fd4940",
     "url": "https://claude.com/docs/connectors/building/mcp-apps/transparent-theming.md"
+  },
+  "2026-12-21/app-tools.raw.md": {
+    "bytes": 16116,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "1af92527396363f37d3f922540cf1701feb880dae1da06f19b81bb26a2d4c4e0",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/app-tools.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/authentication.raw.md": {
+    "bytes": 31006,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "6bac1484a0545c34fa124a32aff95bdee19b769434f7f45049bb0633b3e1cf49",
+    "url": "https://claude.com/docs/connectors/building/authentication.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/design-guidelines.raw.md": {
+    "bytes": 30178,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "9ca421c16cd3ce2f5a9367fb7f64e7c60679235f587737cc7e87ebde7582533c",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.md",
+    "vs_2026-12-17": "changed"
+  },
+  "2026-12-21/getting-started.raw.md": {
+    "bytes": 13793,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "f18be6566eae45fedd26d50869091ca371ac9c2ddebf7294a54b0ddb3d573a0b",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/getting-started.md",
+    "vs_2026-12-17": "new capture"
+  },
+  "2026-12-21/instance-supersession.raw.md": {
+    "bytes": 15732,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "86cde83097025ddafea3928ae3bf3b5de1c0ed4335c17a1019510c8946e44651",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/instance-supersession.md",
+    "vs_2026-12-17": "changed"
+  },
+  "2026-12-21/lazy-authentication.raw.md": {
+    "bytes": 23404,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "bf5f98e163f01d69e4e56ce3084318a578d41f53effa458ad5a44def20598f64",
+    "url": "https://claude.com/docs/connectors/building/lazy-authentication.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/plugin-pre-submission-checklist.raw.md": {
+    "bytes": 28765,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "e76eff56d4de5adb775f6a2dcdd7a0d6812c4b5d071f7f486c167ab2018b116f",
+    "url": "https://claude.com/docs/plugins/pre-submission-checklist.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/publish.raw.md": {
+    "bytes": 12672,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "dee565e9f9766dcaf41e2d1d25656ce387c8dc6d0c094d2a2286a776797a1bba",
+    "url": "https://claude.com/docs/directory/publish.md",
+    "vs_2026-12-17": "changed"
+  },
+  "2026-12-21/review-criteria.raw.md": {
+    "bytes": 8432,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "35be30bcb82cb12a9ba94e3d51d0852ef2b37417c28738d015114b809bd02953",
+    "url": "https://claude.com/docs/connectors/building/review-criteria.md",
+    "vs_2026-12-17": "changed"
+  },
+  "2026-12-21/software-directory-policy.raw.md": {
+    "bytes": 8898,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "afdf9df92e75d572bb1e9a2f799d7cc34574f7f43b0b28d24d99b353d897f05e",
+    "url": "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/software-directory-terms.raw.md": {
+    "bytes": 4457,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "8729c84d840f8a86aa016f4e5558e37b5ee83383931189c247508caa2f8569c7",
+    "url": "https://support.claude.com/en/articles/13145338-anthropic-software-directory-terms.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/submission.raw.md": {
+    "bytes": 15313,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "53ba2cae5c17c4a50c3c18626e4331a199ebab0b724abcaf7e4f4c91149ec1d2",
+    "url": "https://claude.com/docs/connectors/building/submission.md",
+    "vs_2026-12-17": "changed"
+  },
+  "2026-12-21/testing.raw.md": {
+    "bytes": 9399,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "f0877b5d28bf42f94974e35abd3174735d72390b4731e67d713ea82aca9d8981",
+    "url": "https://claude.com/docs/connectors/building/testing.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/transparent-theming.raw.md": {
+    "bytes": 10445,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "e88067279e3cba61ea976d0210db80993f9ad28e9b868f7588f011b280fd4940",
+    "url": "https://claude.com/docs/connectors/building/mcp-apps/transparent-theming.md",
+    "vs_2026-12-17": "identical"
+  },
+  "2026-12-21/verification.raw.md": {
+    "bytes": 5899,
+    "captured_by": "Inc B Phase 1 (curl, HTTP 200, no redirect)",
+    "captured_date": "2026-12-21",
+    "provenance": "fetch only \u2014 not paste-corroborated",
+    "sha256": "558050f45dedbce61f456555b33d959974c8573e48c24aca791c4f412e1d5b50",
+    "url": "https://claude.com/docs/connectors/verification.md",
+    "vs_2026-12-17": "new capture"
   },
   "authentication.raw.md": {
     "bytes": 17099,
