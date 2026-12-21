@@ -64,3 +64,11 @@ live privacy policy EN+DE URLs; EN ToS URL; retention PDF or CSV-authoritative c
 - Two resolution paths before resubmission: (1) make the jobs run (worker consumes queue "focused" + task modules imported/registered; then verify execution in logs), or (2) change the privacy-policy wording so it promises only what runs.
 - Phase 3 submission checklist: BLOCKER item — resubmission not ready until (1) or (2) is done and evidenced.
 - Owner decisions also recorded: all 6 main findings to be fixed in Phase 2 (logs: counts/lengths only, all tools incl. pydantic errors; facts None → "no criterion recorded" + edit_board keeps existing reason on re-rank (shared bug fix approved, ChatGPT not live); preamble + fail-closed text as facts, boundary kept; user text into <board_data> (Board structure + error texts); mindsort@priority-guard.com everywhere incl. docs, check policy/listing pending inputs; smaller inaccuracies). Deploy: nothing until Phase 2 hash reviewed (answered 2026-12-21).
+
+## Agent B done (report: inc_b_working/B_oauth_security.md). Main spot-verification:
+- O-secret-log CONFIRMED: mindsort_claude/server_dupl.py:758 logs body_hex=resp.content[:60] of the /oauth register proxy response; :763 on parse failure body_hex=resp.content[:120] (DCR response; may carry client credentials). Unused proxy route (Claude discovery points to www.priority-guard.com).
+- Auth-code fragment CONFIRMED: backend/core/oauth_provider/consent_ui.py:276-286 logs success_url[:80] (callback URL incl. start of ?code=) twice.
+- Versions CONFIRMED: poetry.lock:1228-1229 mcp 1.12.4; :2383-2384 starlette 0.36.3.
+- Not re-verified by main: A18 consent hostname, A22 scope 403 path, rate-limit XFF keying, CORS preflight 400, unknown-kid refetch, CVE claims (agent marks cryptography/mcp CVEs as unverified).
+- Briefing correction: MindSort-Claude is ADR_005 Shape #3 (AS = www.priority-guard.com root → /oauth/pg/*), not /oauth/mindsort.
+- TLS cert mindsort-mcp expires 2027-01-22 (auto-renew not verified).
