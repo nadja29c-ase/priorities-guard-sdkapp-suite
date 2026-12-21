@@ -1,11 +1,25 @@
 # Priority Guardian — Data Retention and Permission Surface
 
 **Version:** 2.0 — merged and updated
-**Status:** Verified against codebase 2026-08-04
+**Status:** Verified against codebase 2026-08-04. **Corrected 2026-12-21** (Inc B audit): the scheduled
+cleanup controls below are **implemented in code but do not run in production** — see the correction notice.
 **Parent document:** Shared Backend Data Retention Strategy v1.0 — **PDF only, not in this
 repository.** The markdown transcription was removed 2026-08-04; this document is the
 in-repo record for Priority Guardian.
 **Related:** `doc/ADR/ADR_006_token_revocation_semantics.md`, `doc/ADR/ADR_007_user_identity_and_lifecycle.md`, `doc/ADR/ADR_008_data_ownership_and_deletion_model.md`
+
+> **CORRECTION 2026-12-21 — scheduled cleanups do not run in production.**
+> Found in the MindSort-Claude Inc B audit (`doc/Claude_Compliance/audit results/inc_b_working/C_data_retention.md`, D3).
+> Celery beat sends every cleanup task to queue `focused` (`backend/core/celery_app.py:77-171`), but the only
+> worker (`priorities-guard-celery`, start command `celery -A backend.core.celery_app.celery_app worker --beat …`,
+> no `-Q`) consumes only the default queue `celery`, and the task modules `backend/jobs/retention_cleanup.py` and
+> `backend/jobs/oauth_cleanup.py` are never imported, so their tasks are not registered on the worker.
+> Not running: **6-month inactivity cleanup**, **90-day audit-log deletion** (`cleanup_expired_audit_logs`),
+> **expired OAuth code / token / session cleanup**, **Google idle-connection revoke**. Earlier ✅ marks for these were wrong.
+> Owner decision 2026-12-21: risk accepted; implementation later as a separate increment. Until then this
+> document describes these controls as **not operating**; retention periods stated for them are targets, not practice.
+> Also open (same audit, D2): the inactivity rule keys on account `created_at` plus "no active connection or consent",
+> so even when running it would not delete by actual inactivity, and users with a never-revoked consent row would be kept.
 
 > **Supersedes two documents**, merged 2026-08-04 because they duplicated the shared-tables
 > inventory, the Google field-filtering section and the Implementation Gaps section verbatim,
@@ -115,12 +129,12 @@ transferred to data brokers.
 | Table | PG's use | Retention | On PG deletion (Operation A) |
 |---|---|---|---|
 | `core_users` | identity (UUID ↔ platform pseudonymous ID) | until full account deletion | **Retained** — shared infrastructure (§5) |
-| `core_connections` (`provider=google`) | Google OAuth tokens, AES-256, revocation state | until revoked or 6-month inactivity | Revoked at Google, then deleted |
+| `core_connections` (`provider=google`) | Google OAuth tokens, AES-256, revocation state | until revoked or 6-month inactivity (**inactivity revoke not running — see correction 2026-12-21**) | Revoked at Google, then deleted |
 | `core_consents` (`app_name=priority_guardian`) | per-scope consent records | persistent until revoked | Deleted, PG-scoped rows only |
-| `core_tool_audit_log` | audit trail: disconnect, deletion | 90 days rolling | **Retained** — written, never deleted (§5) |
-| `oauth_access_tokens` (`pg.access`) | platform ↔ PG auth | 1h access / 30d refresh | Revoked, then deleted |
-| `oauth_authorization_codes` (`pg.access`) | authorization flow, PKCE | 10 min TTL | Deleted |
-| `oauth_sessions` | cross-app browser session | **30 days sliding** (`SESSION_LIFETIME_DAYS`), extended on each successful lookup | **Retained** — suite-level, not PG state |
+| `core_tool_audit_log` | audit trail: disconnect, deletion | 90 days rolling **(target — sweep not running, rows currently kept indefinitely; correction 2026-12-21)** | **Retained** — written, never deleted (§5) |
+| `oauth_access_tokens` (`pg.access`) | platform ↔ PG auth | 1h access / 30d refresh (expired rows not swept — cleanup not running; correction 2026-12-21) | Revoked, then deleted |
+| `oauth_authorization_codes` (`pg.access`) | authorization flow, PKCE | 10 min TTL (expired rows not swept — cleanup not running; correction 2026-12-21) | Deleted |
+| `oauth_sessions` | cross-app browser session | **30 days sliding** (`SESSION_LIFETIME_DAYS`), extended on each successful lookup; expired rows not swept — cleanup not running (correction 2026-12-21) | **Retained** — suite-level, not PG state |
 | Redis | ephemeral | TTL | Not purged — **see §4** |
 
 ### Computed, never stored
@@ -142,7 +156,7 @@ queries over existing snapshots).
 | | Finding |
 |---|---|
 | **Redis** | PG writes **no** keys in a `{user_id}:*` namespace. The shared backend strategy's `redis.delete_pattern(f"{user_id}:*")` step is a no-op for PG. The only user-keyed Redis state is `oauth:auth:<id>` written by the shared OAuth layer (10-minute TTL). **Allowed to expire; not purged on deletion** — adding a Redis dependency to a transaction that has none is the worse trade. |
-| **Celery** | No task carries a PG `user_id`. `renew_google_token` and `renew_webhook` are unimplemented stubs — no decorator, not in `beat_schedule`. All eight scheduled tasks are sweeps. |
+| **Celery** | No task carries a PG `user_id`. `renew_google_token` and `renew_webhook` are unimplemented stubs — no decorator, not in `beat_schedule`. All eight scheduled tasks are sweeps. **Correction 2026-12-21: all are routed to queue `focused`, which no worker consumes, and the `backend/jobs/*` tasks are not registered — none of the sweeps run in production.** |
 | **Webhooks** | PG registers none. Only Focused (deprecated) used `google_channel_id` / `google_resource_id`. |
 | **Cached reports** | None outside `pg_weekly_snapshots`. |
 
@@ -183,12 +197,12 @@ Architectural, not legal: it is the shared anchor for every app in the suite and
 cascades from it. Deleting it during an app-scoped request would destroy data the user did not
 ask to delete. `backend/apps/focused/logic/offboarding.py` encodes the same rule.
 
-A PG-only user's row survives as an empty shell until the six-month inactivity cleanup.
+A PG-only user's row survives as an empty shell until the six-month inactivity cleanup — **which does not currently run (correction 2026-12-21), so the shell row is kept indefinitely.**
 
 ### Why `core_tool_audit_log` is retained
 
 Deliberately not a foreign key — *"audit logs must persist after user deletion for GDPR
-compliance."* Expires independently at 90 days via `cleanup_expired_audit_logs`. Deletion
+compliance."* Intended to expire independently at 90 days via `cleanup_expired_audit_logs` — **that task does not run in production (correction 2026-12-21); rows are currently kept indefinitely.** Deletion
 **writes** here; it never deletes from here.
 
 ### Other deletion paths
@@ -198,7 +212,7 @@ compliance."* Expires independently at 90 days via `cleanup_expired_audit_logs`.
 **Disconnect** (`POST /pg/disconnect`) — revokes Google, marks the connection revoked, marks
 `pg.access` tokens revoked. **Priority data is not deleted.** See §7.
 **Inactivity cleanup** — 6 months with no active connection or consent. A retention control,
-**not** a request-fulfilment mechanism.
+**not** a request-fulfilment mechanism. **Not running in production (correction 2026-12-21).**
 
 ---
 
@@ -297,7 +311,7 @@ code is correct; the comment is not. Cosmetic — file as cleanup.
 
 The shared backend strategy specifies a post-deletion verification record retained 30 days.
 **No writer exists anywhere in the codebase** (verified 2026-08-04). Struck; superseded by
-`core_tool_audit_log` at 90 days, which is implemented and swept.
+`core_tool_audit_log` at 90 days, which is implemented but **not swept in production** (correction 2026-12-21).
 
 ---
 
@@ -307,9 +321,9 @@ The shared backend strategy specifies a post-deletion verification record retain
 |---|---|
 | FK CASCADE on all app tables | ✅ |
 | Purpose-scoped `pg_*` tables | ✅ |
-| 90-day audit log retention | ✅ **PG now writes to it** (2026-08-04) |
+| 90-day audit log retention | ❌ **Not operating** — PG writes to it (2026-08-04), but the 90-day sweep does not run (correction 2026-12-21) |
 | Verification log after deletion | ✅ via `core_tool_audit_log` (§10.2) |
-| 6-month inactivity cleanup | ✅ inherited |
+| 6-month inactivity cleanup | ❌ **Not operating** — inherited task does not run (correction 2026-12-21); rule also flawed (D2) |
 | AES-256 at rest / TLS 1.3 in transit | ✅ |
 | EU-only hosting | ✅ Render Frankfurt |
 | Pseudonymous IDs only | ✅ |

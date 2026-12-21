@@ -72,3 +72,9 @@ live privacy policy EN+DE URLs; EN ToS URL; retention PDF or CSV-authoritative c
 - Not re-verified by main: A18 consent hostname, A22 scope 403 path, rate-limit XFF keying, CORS preflight 400, unknown-kid refetch, CVE claims (agent marks cryptography/mcp CVEs as unverified).
 - Briefing correction: MindSort-Claude is ADR_005 Shape #3 (AS = www.priority-guard.com root → /oauth/pg/*), not /oauth/mindsort.
 - TLS cert mindsort-mcp expires 2027-01-22 (auto-renew not verified).
+
+## CORRECTION to a9ec6df — OWNER DECISION 2026-12-21 (supersedes the blocker instruction)
+- D3 cleanup jobs: **NOT a blocker** in the Phase 3 checklist. End state: **"decided by owner: risk accepted, implementation later as a separate increment."**
+- Keep as information (no blocker status): the risk (privacy policy promises deletion that does not happen; affects live PG) and the two resolution paths (run the jobs, or change the policy wording).
+- Scope of what does not run: 6-month inactivity deletion, 90-day audit-log deletion, expired OAuth code/token/session cleanup, Google idle-connection revoke.
+- PG retention doc corrected (docs only, no deploy): doc/legal/pg_data_retention_and_permission_surface.md — correction notice at top; ✅ → ❌ "Not operating" for 90-day audit log and 6-month inactivity; table rows and §4/§5/§10.2 statements annotated.
