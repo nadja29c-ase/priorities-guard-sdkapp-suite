@@ -120,7 +120,7 @@ This is worth stating plainly: the **engineering** in this codebase — name res
 
 | # | Status | Evidence |
 |---|---|---|
-| A | **OPEN** — closed by Inc A D3 (Claude adapter stops forwarding `assistant_guidance`) | `mindsort_claude/response_adapter_dupl.py` still forwards it at `72e325f` |
+| A | **CLOSED** by Inc A `c227427` (2026-12-21) — Claude adapter never forwards `assistant_guidance`; facts from structured fields only | `tests/unit/mcp_claude_mindsort/test_inc_a_mindsort_claude_facts.py` (canary guidance on all 6 tools, success + error paths) |
 | C | **CLOSED** by `6df17ad` (2026-08-24, "add Claude-specific description overrides for live blockers") — Claude-only overrides for `organize_thoughts` and `start_prioritization_flow`; shared ChatGPT text unchanged | `list_tools_for_claude()` at HEAD contains no "SUSPENDED", "YOUR ROLE", "Empathic Facilitator"; `6df17ad` is an ancestor of the deployed `72e325f` |
 | D | **CLOSED** by `6df17ad` — Claude-only override for `load_saved_board` | no "Follow assistant_guidance" in the Claude tool list at HEAD |
 | E | partially open — "ChatGPT" no longer appears in any Claude tool description at HEAD; re-check in Inc A D4 | — |
@@ -128,7 +128,7 @@ This is worth stating plainly: the **engineering** in this codebase — name res
 
 **Not a server finding — recorded for the record (Inc A D4):** the sentence "Results are displayed to the user in an interactive widget, do not repeat them" is **added by the claude.ai host**, not served by MindSort. It is absent from the repo and from deployed commit `72e325f`, absent in Claude Code's live view of the connector, and present in claude.ai on exactly the 4 widget-producing tools (`organize_thoughts`, `load_saved_board`, `start_prioritization_flow`, `edit_board`) — not on `read_board_before_editing` or `delete_my_data`. No code change.
 
-**Still live at `72e325f` (closed by Inc A D1):** the verbatim fields `user_thoughts_exhausted_verbatim` (organize_thoughts) and `user_prioritization_criterion_verbatim`, `user_priorities_verbatim` (start_prioritization_flow) — the 2026-12-16 rejection reason.
+**Closed by Inc A D1 (`c227427`), still live at `72e325f` until deployed:** the verbatim fields `user_thoughts_exhausted_verbatim` (organize_thoughts) and `user_prioritization_criterion_verbatim`, `user_priorities_verbatim` (start_prioritization_flow) — the 2026-12-16 rejection reason.
 
 ## 6. Positive findings
 

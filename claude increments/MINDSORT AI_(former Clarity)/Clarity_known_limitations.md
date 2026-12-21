@@ -286,6 +286,48 @@ Both MindSort AI and Priority Guardian — identical gaps in both servers.
 
 ---
 
+## 7. User Confirmation Is Model-Reported (Inc A, 2026-12-20)
+
+### Problem
+
+Since Inc A (Anthropic Directory rejection 2026-12-16, Policy 1.E), no tool asks for the
+user's own words. The completion boolean (`user_confirmed_no_more_thoughts`), the
+completion flag (`thoughts_exhausted`) and each priority's criterion (`reason`) are set by
+the model. They are **model-reported, not independent evidence** that the user confirmed
+anything. The removed free-text fields were not independent evidence either — the model
+wrote those too — but they forced the model to produce the user's statement, which
+nudged it to ask.
+
+### What the server does enforce (deterministic)
+
+- A board is saved only when `user_confirmed_no_more_thoughts` is true.
+- Every priority entry carries a non-empty `reason` (Guard D, new in Inc A).
+- Targets exist on the saved board; maximum 3 priorities; each rank once; a cluster and its
+  own subcluster cannot both be prioritized; unknown fields, missing or wrong-type
+  `priorities` are rejected before anything is read or written.
+
+### What it does NOT enforce
+
+- That the user actually said they were done, chose a target, or chose a criterion.
+- `thoughts_exhausted`: false still saves an in-progress board (pre-existing; not a gate).
+- That `reason` is one of `blocker` / `goal-aligned` / `relief` (free text by decision,
+  2026-12-20, unless functional tests show a flow problem).
+
+### Mitigation
+
+Claude-side tool descriptions state these as preconditions; `organize_thoughts`,
+`start_prioritization_flow`, `edit_board` and `delete_my_data` are annotated destructive, so
+Claude's approval prompt applies unless the user's permission settings let them run
+automatically. The Inc A functional tests (manual, claude.ai) check for fabricated decisions
+against the saved board state.
+
+### Applies To
+
+MindSort AI on both platforms (shared handlers). Widget-confirmed selection / MCP elicitation
+are out of scope unless the functional tests show a concrete failure.
+
+---
+
 ## Summary
 
 | Limitation | Severity | User Impact | Fix Available |
@@ -297,7 +339,8 @@ Both MindSort AI and Priority Guardian — identical gaps in both servers.
 | Stale session ID | N/A | N/A | ✅ Fixed |
 | B2-7 HTTP 401 on /mcp | Low | None in practice | Deferred post-launch |
 | CORS on discovery endpoints | Low | None in practice (ChatGPT) | Deferred post-launch |
+| Confirmation is model-reported (Inc A) | Medium | Possible fabricated completion/criterion | Partial (server gates + approval prompt) |
 
 ---
 
-*Last updated: March 2026*
+*Last updated: March 2026; §7 added 2026-12-20 (Inc A)*

@@ -1,7 +1,8 @@
 # Structural Guideline: MindSort AI for Claude vs. ChatGPT
 
 **Created:** June 2026
-**Status:** Decision record — pre-implementation. No code written yet.
+**Status:** ~~Decision record — pre-implementation. No code written yet.~~ Implemented and live (MindSort-Claude deployed since 2026-06; model-visible channel facts-based since Inc A, `c227427`, 2026-12-21).
+**Inc A update (2026-12-21):** see §4 — `assistant_guidance` is no longer forwarded to Claude; Claude reads workflow-state facts. Verbatim fields removed from the shared tools (§7 process note).
 **Last updated:** June 2026 — Added obligatory vs recommended classification per compliance master §4K/§4M/§4N.
 
 ---
@@ -136,12 +137,11 @@ OAuth is shared and unchanged: same `/oauth/pg/*` provider, `clarity.write` scop
 
 Single transformation at the dispatcher chokepoint (`mindsort_claude/handlers/tools.py`), applied to every `CallToolResult` before serialization:
 
-1. **Guidance → `content`.** Move `assistant_guidance` out of `structuredContent` into a `content` text block.
-   - Two input shapes exist: flat string (success paths) and nested `{"action","instruction"}` (some error paths).
-   - **Normalization (decided):** render `instruction` only. **Drop `action`** — `ASK_CLARIFYING` etc. is internal control metadata, not model-facing prose.
+1. ~~**Guidance → `content`.** Move `assistant_guidance` out of `structuredContent` into a `content` text block. Normalization: render `instruction` only, drop `action`.~~
+   **Superseded by Inc A (`c227427`, 2026-12-21): guidance is NEVER forwarded.** It is stripped from `structuredContent` and never composed into `content`, on success and error paths. In its place, `mindsort_claude/claude_result_facts_dupl.py` (copied from PG Inc 09's `claude_result_facts.py`) states **workflow-state facts derived only from structured, non-free-text fields** — board exists or not, cluster/item counts, collection complete or in progress, priority ranks with criterion categories (free-text reasons reduced to "criterion recorded"), outcome and error code in plain terms, what the tools can do. Never cluster names, item text or guidance text. Order in `content`: facts → handler summary → board projection (Group A). Facts are escaped and bounded like the summary text; the `<board_data>` boundary, escaping, size budget and fail-closed path are unchanged.
 2. **Model-visible board projection (Group A tools).** Surface a compact, model-actionable board projection (cluster/subcluster names + item counts, bounded by `MAX_PROJECTION_ITEMS=10`) into `content` for tools where the model must act on board structure:
    - **Group A (model MUST see structure):** `read_board_before_editing`, `edit_board` — the model needs cluster names to target edits.
-   - **Group B (widget-display only):** `organize_thoughts`, `load_saved_board`, `start_prioritization_flow` — guidance tells model not to re-list; full data is widget-only.
+   - **Group B (widget-display only):** `organize_thoughts`, `load_saved_board`, `start_prioritization_flow` — ~~guidance tells model not to re-list~~ (Inc A: no guidance; facts state counts and priorities); full data is widget-only.
    - Do NOT surface full `clusters` array (token cost). The projection is bounded and structural only.
    - **Platform divergence:** Claude reads `content` only; `structuredContent` is widget-only (inverse of ChatGPT where the model sees `structuredContent`).
 3. **Strip `openai/*` from `_meta`:** `openai/outputTemplate`, `openai/toolInvocation/*`, `openai/widgetAccessible`, `openai/resultCanProduceWidget`.
@@ -190,7 +190,7 @@ Known failure (current rule): hashing origin-only (no `/mcp`) → "ui.domain mis
 
 ### Process constraints (project-specific)
 
-- **Zero touches to `clarity/` during OpenAI review.** Everything in §3 is built in `mindsort_claude/`. The only backend change (Claude callback URIs) is additive and deferred to Phase 2 (post-approval).
+- ~~**Zero touches to `clarity/` during OpenAI review.**~~ *(Superseded 2026-12-20: MindSort·ChatGPT is neither live nor in review; Inc A changed shared `clarity/` tools to remove the verbatim fields on both platforms.)* Original text: **Zero touches to `clarity/` during OpenAI review.** Everything in §3 is built in `mindsort_claude/`. The only backend change (Claude callback URIs) is additive and deferred to Phase 2 (post-approval).
 - **GDPR / deletion:** `delete_my_data` ports cleanly (pure `delete_cluster` + tail). Anthropic directory submission also requires a data-deletion path — this satisfies it. Verify wording/contact (`mindsort@priority-guard.com`) at submission.
 
 ### Widget UI constraints (Claude directory — §4K)
