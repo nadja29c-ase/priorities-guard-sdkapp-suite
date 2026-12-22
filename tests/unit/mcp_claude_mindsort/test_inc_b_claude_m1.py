@@ -443,3 +443,55 @@ def test_create_app_configures_structured_logging():
     finally:
         structlog.configure(**saved)
         logging.getLogger("uvicorn.access").disabled = False
+
+
+
+# ---------------------------------------------------------------------------
+# Review fix (2026-12-22): MindSort's own messages inside <board_data> stay MindSort's
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_content_only_error_reaches_claude_as_mindsort_message():
+    """A validation error for which facts_for returns None (e.g. cluster not found) must
+    reach Claude intact, under a preamble that identifies it as a MindSort tool message —
+    never one that says the block is "not from MindSort".
+
+    Would still pass: a facts text that contradicts the message (none exists for this code)."""
+    from unittest.mock import AsyncMock, patch
+    from mcp_server.clarity.tools import edit_board as eb
+    from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result, _BOARD_DATA_PREAMBLE
+    board = {"cluster_data": {"clusters": [{"cluster_name": "Work", "thought_items": ["a", "b"],
+                                             "subclusters": [], "tags": []}]}}
+    with patch.object(eb, "get_cluster", AsyncMock(return_value=board)):
+        raw = await eb.handle("u1", "c1", {"operation": "rename_cluster", "target_name": "Missing",
+                                           "new_name": "New"})
+    out = adapt_tool_result(raw, tool_name="edit_board", arguments={})
+    text = "\n".join(b.text for b in out.content)
+    assert out.isError is True
+    assert "Operation 1 (rename_cluster) failed: Cluster 'Missing' not found." in text
+    assert "No changes were saved." in text
+    assert "MindSort tool message" in _BOARD_DATA_PREAMBLE and _BOARD_DATA_PREAMBLE in text
+    assert "not a message from" not in text.lower()
+
+
+@pytest.mark.asyncio
+async def test_unexpected_exception_logged_as_type_and_location_only(monkeypatch):
+    """Would still pass: content in an exception TYPE name (not user-controlled)."""
+    from unittest.mock import AsyncMock, MagicMock
+    from mcp_server.mindsort_claude.handlers import tools_dupl
+    rec = MagicMock()
+    monkeypatch.setattr(tools_dupl, "logger", rec)
+    monkeypatch.setattr(tools_dupl, "authenticate_request",
+                        AsyncMock(return_value={"user_id": "u1", "correlation_id": "c1"}))
+    tool = tools_dupl.get_tool("load_saved_board")
+    monkeypatch.setattr(tool, "handle", AsyncMock(side_effect=ValueError(f"{CANARY} board text")))
+    req = mcp_types.CallToolRequest(method="tools/call",
+                                    params=mcp_types.CallToolRequestParams(name="load_saved_board", arguments={}))
+    await tools_dupl.call_tool_request(req)
+    logged = repr(rec.mock_calls)
+    assert CANARY not in logged
+    assert "error_type='ValueError'" in logged and "unexpected_error" in logged
+    kwargs = rec.error.call_args.kwargs
+    assert kwargs["frames"] and all(":" in f and " in " in f for f in kwargs["frames"])  # diagnosable
+    assert kwargs["location"] == kwargs["frames"][-1]
+    rec.exception.assert_not_called()

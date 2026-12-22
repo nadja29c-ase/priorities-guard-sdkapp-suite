@@ -123,11 +123,20 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
     start_tool = time.perf_counter()
     try:
         result = await tool.handle(user_id, correlation_id, arguments)
-    except Exception:
-        logger.exception("tool.dispatch.unexpected_error",
-                        tool_name=name,
-                        user_id=user_id,
-                        correlation_id=correlation_id)
+    except Exception as exc:
+        # Inc B (review note, decided): exception TYPE + traceback FRAMES (file:line in
+        # function), never the exception MESSAGE — it can echo tool input (board text).
+        # The frames keep production errors diagnosable.
+        import traceback
+        frames = [f"{f.filename.rsplit('/', 1)[-1]}:{f.lineno} in {f.name}"
+                  for f in traceback.extract_tb(exc.__traceback__)[-8:]]
+        logger.error("tool.dispatch.unexpected_error",
+                     tool_name=name,
+                     user_id=user_id,
+                     correlation_id=correlation_id,
+                     error_type=type(exc).__name__,
+                     location=frames[-1] if frames else None,
+                     frames=frames)
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",

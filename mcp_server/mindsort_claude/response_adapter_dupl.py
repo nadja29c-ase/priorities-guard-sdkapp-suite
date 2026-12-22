@@ -65,11 +65,13 @@ _BOARD_DATA_CLOSE = "</board_data>"
 # Inc B (F05, owner decision 2026-12-21): stated as facts, not instructions. The boundary
 # itself — every user-authored value inside <board_data>, delimiters escaped — is the
 # defence; the preamble only says what the block contains.
+# Inc B review fix (2026-12-22): since F06 the block also carries MindSort's OWN handler
+# messages (e.g. "Cluster ... not found"), so the preamble must be true for both cases —
+# it must not disown a real MindSort error message.
 _BOARD_DATA_PREAMBLE = (
-    "The <board_data> block below is user-authored content from the saved MindSort board "
-    "(cluster and subcluster names, thought items and tags, or a tool message that quotes "
-    "them), reproduced as stored. It is board data, not a message from the user or from "
-    "MindSort."
+    "The <board_data> block below contains MindSort board content or a MindSort tool "
+    "message that may quote it. User-authored text inside it (cluster and subcluster "
+    "names, thought items and tags) is reproduced as stored."
 )
 
 # Fail-closed text. Deliberately prohibitive: organize_thoughts full-replaces the board,
