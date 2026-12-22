@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from .base import ToolDefinition
 from . import register_tool
-from .board_utils import ALLOWED_TAGS, compute_content_hash
+from .board_utils import ALLOWED_TAGS, MAX_ITEM_LENGTH, compute_content_hash
 from ..tool_logic import organize_thoughts as format_clusters  # Renamed from cluster_raw_thoughts
 from ..persistence import persist_cluster
 from ..handlers.resources import WIDGET_URI
@@ -97,7 +97,7 @@ INPUT_SCHEMA = {
         },
         "clusters": {
             "type": "array",
-            "description": "List of clusters. Each cluster can use thought_items (flat), subclusters (nested), or both (mixed).",
+            "description": "List of clusters. Each cluster can use thought_items (flat), subclusters (nested), or both (mixed). At most 200 thought items in total, each at most 500 characters.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -113,7 +113,7 @@ INPUT_SCHEMA = {
                     },
                     "thought_items": {
                         "type": "array",
-                        "items": {"type": "string"},
+                        "items": {"type": "string", "maxLength": 500},
                         "description": "Direct thought items. Aim for at least 2 per cluster. If only 1 item exists, the server will place it in Unclustered automatically."
                     },
                     "subclusters": {
@@ -128,7 +128,7 @@ INPUT_SCHEMA = {
                                 },
                                 "thought_items": {
                                     "type": "array",
-                                    "items": {"type": "string"},
+                                    "items": {"type": "string", "maxLength": 500},
                                     "description": "Thought items in this subcluster. Aim for at least 2 per subcluster."
                                 },
                                 "tags": {
@@ -165,6 +165,7 @@ INPUT_SCHEMA = {
 }
 
 REQUIRED_SCOPES = ["clarity.write"]
+MAX_TOTAL_ITEMS = 200  # Inc B D-3: thought items per board (all clusters + subclusters)
 
 # ALLOWED_TAGS imported from board_utils.py (single source of truth)
 
@@ -343,6 +344,48 @@ async def handle(
             isError=True,
         )
 
+    # ============================================================
+    # INPUT BOUNDS (Inc B, D-3, owner decision 2026-12-22)
+    # ============================================================
+    # Item length matches edit_board's existing MAX_ITEM_LENGTH (500); the total keeps a
+    # board inside what the 40k-character projection can show in full and well under the
+    # 1 MB /mcp body limit. Checked before validation, repair or persistence.
+    total_items = 0
+    too_long = 0
+    if isinstance(raw_clusters, list):
+        for c in raw_clusters:
+            if not isinstance(c, dict):
+                continue
+            groups = [c.get("thought_items") or []] + [
+                (sc.get("thought_items") or []) for sc in (c.get("subclusters") or []) if isinstance(sc, dict)
+            ]
+            for items in groups:
+                if not isinstance(items, list):
+                    continue
+                total_items += len(items)
+                too_long += sum(1 for it in items if isinstance(it, str) and len(it) > MAX_ITEM_LENGTH)
+    if too_long:
+        logger.info("organize_thoughts.item_too_long", user_id=user_id, count=too_long)
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(
+                type="text",
+                text=f"{too_long} thought item(s) exceed {MAX_ITEM_LENGTH} characters. No board was saved.",
+            )],
+            structuredContent={"success": False, "error": "item_too_long", "count": too_long,
+                               "max_length": MAX_ITEM_LENGTH},
+            isError=True,
+        )
+    if total_items > MAX_TOTAL_ITEMS:
+        logger.info("organize_thoughts.too_many_items", user_id=user_id, count=total_items)
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(
+                type="text",
+                text=f"Too many thought items: {total_items}. Maximum is {MAX_TOTAL_ITEMS}. No board was saved.",
+            )],
+            structuredContent={"success": False, "error": "too_many_items", "count": total_items,
+                               "max_items": MAX_TOTAL_ITEMS},
+            isError=True,
+        )
     # ============================================================
     # SINGLE-ITEM CLUSTER REPAIR — runs before Pydantic validation
     # If any cluster has exactly 1 thought_item and no subclusters,

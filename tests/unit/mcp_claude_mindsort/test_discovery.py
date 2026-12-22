@@ -385,7 +385,8 @@ class TestConfigGuards:
                 "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
                 "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
                 "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
-                "CLARITY_CLAUDE_INTERNAL_API_SECRET": "test-secret",
+                "INTERNAL_API_SECRET": "test-secret",
+                "CLARITY_BACKEND_URL": "https://www.priority-guard.com",
                 # Part C: the audience boot guard requires these two to be set
                 # explicitly and byte-exactly equal in production-like ENV.
                 # They were previously omitted, so this "correct production
@@ -604,7 +605,8 @@ class TestConfigGuards:
                 "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
                 "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
                 "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
-                "CLARITY_CLAUDE_INTERNAL_API_SECRET": "test-secret",
+                "INTERNAL_API_SECRET": "test-secret",
+                "CLARITY_BACKEND_URL": "https://www.priority-guard.com",
                 # Part C: the audience boot guard requires these two to be set
                 # explicitly and byte-exactly equal in production-like ENV.
                 # They were previously omitted, so this "correct production

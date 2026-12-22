@@ -139,6 +139,10 @@ def _organize_thoughts(s: dict, is_error: bool, args: dict) -> str | None:
         )
     if code == "too_many_clusters":
         return "No board was saved: the input had more than 10 top-level clusters (maximum 10)."
+    if code == "too_many_items":
+        return "No board was saved: the input had more than 200 thought items (maximum 200)."
+    if code == "item_too_long":
+        return "No board was saved: at least one thought item was longer than 500 characters (maximum 500)."
     if code == "persist_failed":
         return _STORAGE_ERROR
     if is_error:

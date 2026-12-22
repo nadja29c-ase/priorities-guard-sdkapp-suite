@@ -78,6 +78,10 @@ class RequestLoggingMiddleware:
 
         # Get Origin header
         origin = headers.get("origin", "")
+        # Inc B (D-6): the negotiated protocol version, to prove or refute the 400
+        # cause (mcp 1.12.4 rejects versions it does not know). A protocol token, not
+        # user data.
+        protocol_version = headers.get("mcp-protocol-version", "")[:32]
 
         # Capture response status code
         status_code = 0
@@ -99,13 +103,19 @@ class RequestLoggingMiddleware:
                 "method": method,
                 "path": path,
                 "status_code": status_code,
-                "client_ip": client_ip,
                 "user_agent": user_agent,
                 "response_time_ms": response_time_ms,
                 "service": self.service_name,
             }
             if origin:
                 log_data["origin"] = origin
+            if protocol_version:
+                log_data["mcp_protocol_version"] = protocol_version
+            # Inc B (D-13): IP addresses only where needed — on rejected/failed requests,
+            # for abuse and probing diagnosis. /mcp traffic comes from Anthropic's
+            # servers; successful requests are logged without an address.
+            if status_code >= 400:
+                log_data["client_ip"] = client_ip
 
             # Choose log level based on status code
             if status_code >= 500:
@@ -196,7 +206,8 @@ class HeadMcpMiddleware:
         ):
             # Build CORS origin header
             # Check if request has Origin header and if it's in allowed list
-            origin_header = b"*"
+            # Inc B (D-7): no wildcard. ACAO is sent only for an allowed Origin.
+            origin_header = None
             if self.allowed_origins:
                 for name, value in scope.get("headers", []):
                     if name == b"origin":
@@ -212,9 +223,8 @@ class HeadMcpMiddleware:
                 "headers": [
                     (b"content-type", b"application/json"),
                     (b"cache-control", b"no-store"),
-                    (b"access-control-allow-origin", origin_header),
                     (b"vary", b"Origin"),
-                ],
+                ] + ([(b"access-control-allow-origin", origin_header)] if origin_header else []),
             })
             await send({
                 "type": "http.response.body",
@@ -223,6 +233,13 @@ class HeadMcpMiddleware:
             return
 
         await self.app(scope, receive, send)
+
+
+class _BodyTooLargeError(Exception):
+    """Internal signal that the streamed body passed the size limit (ported from PG-Claude)."""
+
+    def __init__(self, size: int):
+        self.size = size
 
 
 class _DuplicateAuthorizationError(Exception):
@@ -294,11 +311,10 @@ class BearerAuthMiddleware:
     Shared's posture is the intended DCR one and is what this app already enforces at
     dispatch, so the middleware now applies the same rule the dispatcher does.
 
-    NOT PORTED: PG's P1-b body-size guard (MAX_MCP_BODY_SIZE_BYTES, _BodyTooLargeError,
-    the buffering receive-replay). MindSort defines no such limit. PG interleaves that
-    machinery with its valid-token pass-through, so the pass-through below is
-    RECONSTRUCTED as a plain call rather than copied. A body-size limit for MindSort is
-    a separate increment — logged, not bundled.
+    Inc B (D-3, 2026-12-22): PG's P1-b body-size guard is now PORTED (limit
+    CLARITY_CLAUDE_MAX_MCP_BODY_SIZE_BYTES, default 1 MB), and a token without
+    clarity.write gets 403 insufficient_scope here (D-7) instead of 200 + isError at
+    dispatch.
 
     Positioning: unchanged — between OriginValidationMiddleware and
     MCPContentTypeAndAcceptFixMiddleware.
@@ -353,7 +369,7 @@ class BearerAuthMiddleware:
                 return
 
             try:
-                await validate_jwt(token, correlation_id)
+                claims = await validate_jwt(token, correlation_id)
             except jwt.PyJWTError:
                 # EVERY PyJWT error is a TOKEN problem: expired, bad signature, wrong
                 # issuer or audience, missing/unknown kid. 401 tells Claude to
@@ -379,9 +395,121 @@ class BearerAuthMiddleware:
                 await send({"type": "http.response.body", "body": body})
                 return
 
-        # Valid token, or a request outside the guarded surface. RECONSTRUCTED, not
-        # copied from PG — PG's tail is entangled with its body-size guard.
+            # ---- Inc B (D-7, F23): scope enforced at the HTTP layer -> 403 ----
+            # The token is genuine, but every MindSort tool needs clarity.write. Before,
+            # a token without it reached the dispatcher and got 200 + isError; the MCP
+            # authorization spec answers a missing scope with 403 insufficient_scope so
+            # the client can step up. Audience is already checked by validate_jwt.
+            from mcp_server.mindsort_claude.config import SCOPES_SUPPORTED
+            # validate_jwt returns {"user_id", "scopes": set, ...} (clarity/mcp_auth.py).
+            granted = set((claims or {}).get("scopes") or ())
+            if not set(SCOPES_SUPPORTED) <= granted:
+                body = b'{"error": "insufficient_scope", "error_description": "Token lacks the required scope"}'
+                await self._send_forbidden(send, body)
+                return
+
+            # ---- Inc B (D-3): body-size guard, PORTED from PG-Claude P1-b ----
+            # Reached only after the token is validated and scoped, so an
+            # unauthenticated oversized body is rejected before a byte is read.
+            from mcp_server.mindsort_claude.config import MAX_MCP_BODY_SIZE_BYTES
+            if scope.get("method") in ("GET", "DELETE"):
+                await self.app(scope, receive, send)
+                return
+            # Layer 1 — Content-Length pre-flight (optimisation only; client-controlled).
+            content_length = None
+            for name, value in scope.get("headers", []):
+                if name.lower() == b"content-length":
+                    try:
+                        content_length = int(value.decode("latin-1"))
+                    except (ValueError, UnicodeDecodeError):
+                        content_length = None
+                    break
+            if content_length is not None and content_length > MAX_MCP_BODY_SIZE_BYTES:
+                await self._send_413(send, content_length, correlation_id)
+                return
+            # Layer 2 — enforcement while the body streams in (bytearray: memory tracks
+            # bytes, not chunk count — see PG-Claude server_dupl.py for the measurement).
+            body_buf = bytearray()
+            total_size = 0
+
+            async def buffering_receive():
+                nonlocal total_size
+                message = await receive()
+                if message["type"] == "http.request":
+                    chunk = message.get("body", b"")
+                    total_size += len(chunk)
+                    # `>`: a body of exactly the limit is admitted.
+                    if total_size > MAX_MCP_BODY_SIZE_BYTES:
+                        raise _BodyTooLargeError(total_size)
+                    body_buf.extend(chunk)
+                return message
+
+            try:
+                while True:
+                    msg = await buffering_receive()
+                    if msg["type"] == "http.request":
+                        if not msg.get("more_body", False):
+                            break
+                    elif msg["type"] == "http.disconnect":
+                        logger.info("auth.middleware.client_disconnected",
+                                    correlation_id=correlation_id, bytes_received=total_size)
+                        return
+            except _BodyTooLargeError as e:
+                await self._send_413(send, e.size, correlation_id)
+                return
+            full_body = bytes(body_buf)
+            del body_buf
+            # Reading the body consumes the stream: replay it, or FastMCP gets an empty
+            # body and EVERY request fails (fail-closed for everybody).
+            await self.app(scope, self._create_replay_receive(full_body, receive), send)
+            return
+
+        # Request outside the guarded surface.
         await self.app(scope, receive, send)
+
+    @staticmethod
+    def _create_replay_receive(body: bytes, original_receive):
+        """Replay the buffered body once, then defer to the real receive (ported from PG)."""
+        sent = False
+
+        async def replay_receive():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await original_receive()
+        return replay_receive
+
+    async def _send_413(self, send, size_bytes: int, correlation_id: str) -> None:
+        """Payload Too Large. No WWW-Authenticate: the credential was fine."""
+        logger.warning("auth.middleware.rejected", method="POST", path="/mcp", status=413,
+                       reason="body_too_large", correlation_id=correlation_id, size_bytes=size_bytes)
+        body = b'{"error": "payload_too_large", "error_description": "Request body exceeds maximum size"}'
+        await send({
+            "type": "http.response.start",
+            "status": 413,
+            "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-store")],
+        })
+        await send({"type": "http.response.body", "body": body})
+
+    async def _send_forbidden(self, send, body: bytes) -> None:
+        """403 insufficient_scope (RFC 6750 §3.1), carrying resource_metadata and the
+        required scope so the client can step up."""
+        import re as _re
+        m = _re.search(r'resource_metadata="([^"]+)"', self.www_authenticate_value)
+        from mcp_server.mindsort_claude.config import SCOPES_SUPPORTED
+        challenge = (f'Bearer error="insufficient_scope", scope="{" ".join(SCOPES_SUPPORTED)}"'
+                     + (f', resource_metadata="{m.group(1)}"' if m else ""))
+        await send({
+            "type": "http.response.start",
+            "status": 403,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"www-authenticate", challenge.encode()),
+                (b"cache-control", b"no-store"),
+            ],
+        })
+        await send({"type": "http.response.body", "body": body})
 
     async def _send_challenge(self, send, status: int, body: bytes) -> None:
         """Emit a 401 carrying the single, shared WWW-Authenticate challenge.
@@ -491,6 +619,15 @@ def create_app():
     All heavy imports are done here (not at module level) so that
     uvicorn can bind to the port quickly before loading dependencies.
     """
+    # Inc B (D-13, owner decision 2026-12-22): structured JSON logging with secret
+    # scrubbing, INFO in production, tracebacks WITHOUT local variables
+    # (format_exc_info), uvicorn access log off. Same shared configuration as the
+    # backend and PG-OpenAI. Before this the service ran on structlog defaults: DEBUG in
+    # production and rich tracebacks that print local variables — i.e. tool arguments.
+    # Must run before FastMCP is built, which installs its own log handler otherwise.
+    from shared.logging import configure_logging
+    configure_logging()
+
     # Import heavy dependencies here, not at module level
     from mcp.server.fastmcp import FastMCP
     from mcp import types as mcp_types
@@ -629,168 +766,28 @@ def create_app():
     fastmcp_app.add_route("/health", health_check, methods=["GET"])
 
     # -------------------------------------------------------------------------
-    # OAuth Proxy Routes
+    # OAuth proxy routes — REMOVED (Inc B, D-9, owner decision 2026-12-22)
     # -------------------------------------------------------------------------
-    # Claude requires issuer and all OAuth endpoints to share the same origin.
-    # These routes transparently proxy OAuth requests to the backend.
-    import httpx
-    from starlette.requests import Request
-    from starlette.responses import Response
-
-    # Lazy-init proxy client (shares lifecycle with http_client)
-    _proxy_client: httpx.AsyncClient | None = None
-
-    async def _get_proxy_client() -> httpx.AsyncClient:
-        nonlocal _proxy_client
-        if _proxy_client is None:
-            _proxy_client = httpx.AsyncClient(timeout=30.0)
-        return _proxy_client
-
-    async def _proxy_to_backend(request: Request, backend_path: str) -> Response:
-        """
-        Transparent proxy to backend OAuth endpoint.
-
-        Forwards all headers (except host), query params, and body unchanged.
-        Returns backend's status, headers, and body verbatim.
-        """
-        client = await _get_proxy_client()
-        backend_url = f"{BACKEND_URL}{backend_path}"
-
-        # Forward headers except host (which must be the backend's host)
-        forward_headers = {}
-        for key, value in request.headers.items():
-            if key.lower() not in ("host", "content-length"):
-                forward_headers[key] = value
-
-        # Log proxy call (no body logging for security)
-        logger.info(
-            "oauth.proxy",
-            method=request.method,
-            path=str(request.url.path),
-            backend_url=backend_path,
-        )
-
-        # Forward request based on method
-        if request.method == "GET":
-            resp = await client.get(
-                backend_url,
-                headers=forward_headers,
-                params=dict(request.query_params),
-            )
-        elif request.method == "POST":
-            body = await request.body()
-            resp = await client.post(
-                backend_url,
-                headers=forward_headers,
-                params=dict(request.query_params),
-                content=body,
-            )
-        else:
-            # Shouldn't happen, but handle gracefully
-            return Response(content=b"Method not allowed", status_code=405)
-
-        # Log response status
-        logger.info(
-            "oauth.proxy.response",
-            method=request.method,
-            backend_url=backend_path,
-            status_code=resp.status_code,
-        )
-
-        # Forward response headers (except transfer-encoding which Starlette handles)
-        response_headers = {}
-        for key, value in resp.headers.items():
-            if key.lower() not in ("transfer-encoding", "content-encoding", "content-length"):
-                response_headers[key] = value
-
-        return Response(
-            content=resp.content,
-            status_code=resp.status_code,
-            headers=response_headers,
-        )
-
-    # OAuth proxy route handlers
-    async def oauth_jwks(request: Request) -> Response:
-        """Proxy JWKS requests with forced identity encoding to prevent compression issues."""
-        client = await _get_proxy_client()
-        backend_url = f"{BACKEND_URL}/oauth/pg/jwks"
-        forward_headers = {
-            k: v for k, v in request.headers.items()
-            if k.lower() not in ("host", "content-length", "accept-encoding")
-        }
-        forward_headers["accept-encoding"] = "identity"
-        resp = await client.get(backend_url, headers=forward_headers)
-        response_headers = {
-            k: v for k, v in resp.headers.items()
-            if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")
-        }
-        return Response(content=resp.content, status_code=resp.status_code, headers=response_headers)
-
-    async def oauth_authorize(request: Request) -> Response:
-        return await _proxy_to_backend(request, "/oauth/pg/authorize")
-
-    async def oauth_token(request: Request) -> Response:
-        return await _proxy_to_backend(request, "/oauth/pg/token")
-
-    async def oauth_register(request: Request) -> Response:
-        """Proxy DCR requests. POST uses JSONResponse for proper JSON serialization."""
-        from starlette.responses import JSONResponse
-
-        if request.method == "GET":
-            return await _proxy_to_backend(request, "/oauth/pg/register")
-
-        # POST: Use JSONResponse to ensure proper JSON content-type
-        client = await _get_proxy_client()
-        backend_url = f"{BACKEND_URL}/oauth/pg/register"
-        forward_headers = {
-            k: v for k, v in request.headers.items()
-            if k.lower() not in ("host", "content-length", "accept-encoding")
-        }
-        # Force identity encoding: prevent brotli/gzip compressed responses
-        forward_headers["accept-encoding"] = "identity"
-        body = await request.body()
-        resp = await client.post(backend_url, headers=forward_headers, content=body)
-        logger.info(
-            "oauth.proxy.register_debug",
-            status_code=resp.status_code,
-            content_type=resp.headers.get("content-type", "MISSING"),
-            content_encoding=resp.headers.get("content-encoding", "NONE"),
-            body_hex=resp.content[:60].hex(),
-        )
-        try:
-            return JSONResponse(content=resp.json(), status_code=resp.status_code)
-        except Exception as e:
-            logger.error("oauth.proxy.register_parse_failed", error=str(e), body_hex=resp.content[:120].hex())
-            # Return raw content with explicit JSON content-type as last resort
-            return Response(content=resp.content, status_code=resp.status_code, headers={"content-type": "application/json; charset=utf-8"})
-
-    # Register OAuth proxy routes
-    fastmcp_app.add_route("/oauth/jwks", oauth_jwks, methods=["GET"])
-    fastmcp_app.add_route("/oauth/authorize", oauth_authorize, methods=["GET"])
-    fastmcp_app.add_route("/oauth/token", oauth_token, methods=["POST"])
-    fastmcp_app.add_route("/oauth/register", oauth_register, methods=["GET", "POST"])
+    # /oauth/{jwks,authorize,token,register} used to proxy to the backend's /oauth/pg/*.
+    # They were never on Claude's discovery chain: MindSort-Claude is ADR_005 Shape #3
+    # (protected-resource metadata → authorization_servers ["https://www.priority-guard.com"],
+    # whose metadata points straight at /oauth/pg/*). Unused code is still attack surface,
+    # and the register proxy logged response-body hex (audit F26). Discovery is unchanged.
 
     logger.info(
         "mcp.app.created",
         fastmcp_name=mcp.name,
         mcp_endpoint="/mcp",
         discovery_mount="/.well-known",
-        oauth_proxy_routes=["/oauth/jwks", "/oauth/authorize", "/oauth/token", "/oauth/register"],
     )
 
     # -------------------------------------------------------------------------
     # Cleanup function
     # -------------------------------------------------------------------------
     async def _cleanup_on_shutdown():
-        nonlocal _proxy_client
         logger.info("mcp.server.shutdown")
         await cleanup_jwks_cache()
         await cleanup_http_client()
-        # Close proxy client
-        if _proxy_client is not None:
-            await _proxy_client.aclose()
-            _proxy_client = None
-            logger.info("oauth.proxy_client.closed")
 
     # Register shutdown handler
     fastmcp_app.add_event_handler("shutdown", _cleanup_on_shutdown)
@@ -818,8 +815,12 @@ def create_app():
     fastmcp_app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
-        allow_methods=["GET", "POST", "OPTIONS"],  # Restrict to needed methods
-        allow_headers=["Authorization", "Content-Type", "Accept", "X-Correlation-ID"],
+        # Inc B (D-7): the MCP transport headers and DELETE were missing, so a browser
+        # preflight carrying MCP-Protocol-Version failed with 400.
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "X-Correlation-ID",
+                       "MCP-Protocol-Version", "Mcp-Session-Id", "Last-Event-ID"],
+        expose_headers=["WWW-Authenticate", "Mcp-Session-Id"],
         allow_credentials=False,
     )
 

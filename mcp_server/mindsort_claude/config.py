@@ -14,7 +14,8 @@ Uses /oauth/pg/* endpoints (shared Priority Guardian OAuth provider).
 # CLARITY_CLAUDE_MCP_RESOURCE_URL = <origin>/mcp                        (derives automatically; only set if overriding)
 # CLARITY_CLAUDE_OAUTH_ISSUER_URL = https://www.priority-guard.com/oauth/pg
 # CLARITY_CLAUDE_BACKEND_URL      = https://www.priority-guard.com
-# CLARITY_CLAUDE_INTERNAL_API_SECRET = <matches backend INTERNAL_API_SECRET>
+# INTERNAL_API_SECRET             = <matches backend INTERNAL_API_SECRET>  (read by clarity/config.py for persistence)
+# CLARITY_BACKEND_URL             = https://www.priority-guard.com         (read by clarity/config.py for persistence)
 # CLARITY_CLAUDE_JWKS_URL         = https://www.priority-guard.com/oauth/pg/jwks
 # CLARITY_CLAUDE_ISSUER           = https://www.priority-guard.com
 # CLARITY_CLAUDE_AUDIENCE         = https://mindsort-mcp.priority-guard.com/mcp  # resource-shaped, NOT issuer
@@ -255,21 +256,18 @@ JWKS_FETCH_TIMEOUT_SECONDS = int(get_env(
 # Backend Configuration
 # ============================================================================
 
+# Inc B (D-9, 2026-12-22): the OAuth proxy routes that used this were removed. It is now
+# read only for the startup log and its production URL guard. Persistence uses
+# clarity's CLARITY_BACKEND_URL. Removing this variable is an open owner decision.
 BACKEND_URL = get_env(
     "CLARITY_CLAUDE_BACKEND_URL",
     default="http://localhost:8000"
 ).rstrip("/")
 
-# Internal API secret for authenticated backend calls
-# Must match INTERNAL_API_SECRET in backend config
-# COUPLING: Empty string "" means "skip verification" in BOTH:
-#   - MCP server (here): sends no X-Internal-API-Secret header
-#   - Backend: accepts requests without the header when its secret is also ""
-# This enables local dev without secrets. In prod, both must have matching values.
-INTERNAL_API_SECRET = get_env(
-    "CLARITY_CLAUDE_INTERNAL_API_SECRET",
-    default=""  # Empty = dev mode (backend skips verification)
-)
+# Inc B (D-10, 2026-12-22): CLARITY_CLAUDE_INTERNAL_API_SECRET was read here and used
+# nowhere — persistence sends clarity/config.py's INTERNAL_API_SECRET (env
+# INTERNAL_API_SECRET). Removed; the production guard below checks the variables
+# persistence actually uses.
 
 
 # ============================================================================
@@ -469,6 +467,20 @@ if _is_production_env(ENV) and "localhost" in OAUTH_ISSUER_BASE:
 # service functioning end-to-end (no token would validate and no board would persist
 # under the localhost defaults).
 if _is_production_env(ENV):
+    # Inc B (D-10): the persistence variables are read by clarity/config.py, not here,
+    # and nothing failed at boot when they were wrong — every save/load then failed
+    # silently at runtime. Checked here, by the same names persistence uses.
+    _persist_secret = os.getenv("INTERNAL_API_SECRET", "")
+    _persist_backend = os.getenv("CLARITY_BACKEND_URL", "").strip()
+    _persist_problems = []
+    if not _persist_secret:
+        _persist_problems.append("INTERNAL_API_SECRET is empty (backend calls would be rejected)")
+    if not _persist_backend.startswith("https://") or "localhost" in _persist_backend:
+        _persist_problems.append(
+            "CLARITY_BACKEND_URL must be an HTTPS production URL (not empty, not localhost)")
+    if _persist_problems:
+        raise RuntimeError("MindSort-Claude persistence configuration invalid: "
+                           + "; ".join(_persist_problems))
     _prod_url_invariants = {
         "CLARITY_CLAUDE_JWKS_URL": CLARITY_JWKS_URL,
         "CLARITY_CLAUDE_ISSUER": CLARITY_ISSUER,
@@ -490,6 +502,16 @@ if _is_production_env(ENV):
             f"HTTPS production URLs (not empty, not localhost, not http://, "
             f"not a bare path): {_invalid_urls}"
         )
+
+
+# Maximum request body size for /mcp (bytes) — Inc B D-3, ported from PG-Claude.
+# 1 MB is generous for JSON-RPC: organize_thoughts is now bounded at 200 items of at most
+# 500 characters (~100 KB of text) plus structure. Prefixed like every constant here so
+# another app's tuning cannot silently apply.
+MAX_MCP_BODY_SIZE_BYTES = int(get_env(
+    "CLARITY_CLAUDE_MAX_MCP_BODY_SIZE_BYTES",
+    default=str(1024 * 1024)  # 1 MB
+))
 
 
 # Supported OAuth scopes for MindSort Claude MCP server

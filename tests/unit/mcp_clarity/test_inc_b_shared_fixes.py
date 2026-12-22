@@ -303,3 +303,48 @@ def test_unauthorized_meta_carries_error_description():
     from mcp_server.clarity.mcp_auth import build_unauthorized_meta
     header = build_unauthorized_meta()["mcp/www_authenticate"][0]
     assert 'error="invalid_token"' in header and 'error_description="' in header
+
+
+# ---------------------------------------------------------------------------
+# D-3 — organize_thoughts input bounds
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("clusters,code", [
+    ([{"cluster_name": "A", "thought_items": ["x" * 501, "ok"]}], "item_too_long"),
+    ([{"cluster_name": "A", "subclusters": [{"subcluster_name": "s", "thought_items": ["y" * 501, "ok"]}]}], "item_too_long"),
+    ([{"cluster_name": f"C{i}", "thought_items": [f"i{i}-{j}" for j in range(21)]} for i in range(10)], "too_many_items"),
+])
+async def test_organize_thoughts_rejects_oversized_input_before_saving(clusters, code):
+    """Would still pass: an oversized edit_board addition (edit_board has its own 500 cap)."""
+    from mcp_server.clarity.tools import organize_thoughts as ot
+    persist = AsyncMock(return_value="cid")
+    with patch.object(ot, "persist_cluster", persist):
+        r = await ot.handle("u1", "c1", {"user_confirmed_no_more_thoughts": True,
+                                         "thoughts_exhausted": True, "clusters": clusters})
+    assert r.isError and r.structuredContent["error"] == code
+    assert "No board was saved" in r.content[0].text
+    persist.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_organize_thoughts_accepts_exactly_the_limits():
+    """Boundary: 200 items of 500 characters are accepted. Would still pass: a limit of 199."""
+    from mcp_server.clarity.tools import organize_thoughts as ot
+    clusters = [{"cluster_name": f"C{i}", "thought_items": ["z" * 500] * 20} for i in range(10)]
+    persist = AsyncMock(return_value="cid")
+    with patch.object(ot, "persist_cluster", persist):
+        r = await ot.handle("u1", "c1", {"user_confirmed_no_more_thoughts": True,
+                                         "thoughts_exhausted": True, "clusters": clusters})
+    assert not r.isError
+    persist.assert_called_once()
+
+
+def test_organize_thoughts_schema_declares_item_max_length():
+    """The schema states the bound Claude sees. Would still pass: a schema/server mismatch
+    on the total count (count is stated in the description)."""
+    from mcp_server.clarity.tools.organize_thoughts import INPUT_SCHEMA
+    c = INPUT_SCHEMA["properties"]["clusters"]
+    assert c["items"]["properties"]["thought_items"]["items"]["maxLength"] == 500
+    assert c["items"]["properties"]["subclusters"]["items"]["properties"]["thought_items"]["items"]["maxLength"] == 500
+    assert "At most 200 thought items" in c["description"]

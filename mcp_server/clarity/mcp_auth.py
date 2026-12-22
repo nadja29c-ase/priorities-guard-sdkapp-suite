@@ -49,6 +49,14 @@ logger = structlog.get_logger(__name__)
 # JWKS Cache (In-Memory)
 # ============================================================================
 
+# Inc B (D-7, audit F29): a token with an unknown `kid` forces a refetch. Without a
+# cooldown, any caller could make every request trigger a backend JWKS GET. A forced
+# refetch within this window of the previous fetch is skipped (the cached keys are
+# used). Trade-off: right after a key rotation a new `kid` can be rejected for up to
+# this long.
+JWKS_FORCE_REFETCH_COOLDOWN_SECONDS = 60
+
+
 class JWKSCache:
     """
     In-memory JWKS cache with TTL and max stale age.
@@ -98,6 +106,12 @@ class JWKSCache:
         # Fast path: use cache if valid and not forcing refresh (no lock needed)
         if not force and self.is_cache_valid():
             logger.debug("jwks.cache.hit")
+            return self._jwks
+
+        # Forced refetch cooldown (Inc B D-7)
+        if (force and self._jwks is not None and self._fetched_at is not None
+                and time.time() - self._fetched_at < JWKS_FORCE_REFETCH_COOLDOWN_SECONDS):
+            logger.info("jwks.refetch.cooldown")
             return self._jwks
 
         # Slow path: acquire lock to prevent thundering herd

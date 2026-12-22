@@ -55,7 +55,8 @@ _PROD_ENV = {
     "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
     "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
     "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
-    "CLARITY_CLAUDE_INTERNAL_API_SECRET": "test-secret",
+    "INTERNAL_API_SECRET": "test-secret",
+                "CLARITY_BACKEND_URL": "https://www.priority-guard.com",
 }
 
 

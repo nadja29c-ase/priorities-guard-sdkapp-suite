@@ -216,3 +216,230 @@ def test_delete_facts_state_account_deletion_route():
     from mcp_server.mindsort_claude.claude_result_facts_dupl import facts_for
     f = facts_for("delete_my_data", {"status": "deleted", "deleted": {"clarity_clusters": 1}}, False, {})
     assert "mindsort@priority-guard.com" in f and "within one month" in f
+
+
+# ---------------------------------------------------------------------------
+# M1 part 3 — D-9: unused /oauth/* proxy routes removed; discovery unchanged
+# ---------------------------------------------------------------------------
+
+def test_oauth_proxy_routes_removed_discovery_kept(monkeypatch):
+    """Would still pass: a proxy re-added under a different path."""
+    from starlette.testclient import TestClient
+    from mcp_server.mindsort_claude.server_dupl import create_app
+    app = create_app()
+    with TestClient(app) as c:
+        assert c.post("/oauth/token", data={"grant_type": "x"}).status_code in (404, 405)
+        for path in ("/oauth/jwks", "/oauth/authorize", "/oauth/register"):
+            assert c.get(path).status_code in (404, 405), path
+        prm = c.get("/.well-known/oauth-protected-resource/mcp")
+        assert prm.status_code == 200 and "authorization_servers" in prm.json()
+
+
+# ---------------------------------------------------------------------------
+# M1 part 3 — D-7 403, D-3 body limit, D-6/D-13 request log, CORS/HEAD, JWKS cooldown
+# ---------------------------------------------------------------------------
+
+class _Inner:
+    def __init__(self):
+        self.called = False
+        self.body = b""
+
+    async def __call__(self, scope, receive, send):
+        self.called = True
+        while True:
+            m = await receive()
+            if m["type"] == "http.request":
+                self.body += m.get("body", b"")
+                if not m.get("more_body"):
+                    break
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+
+async def _run_bearer(scopes, body=b"{}", chunks=None, content_length=True, monkeypatch=None):
+    from unittest.mock import AsyncMock
+    from mcp_server.mindsort_claude import server_dupl, mcp_auth_dupl
+    monkeypatch.setattr(mcp_auth_dupl, "validate_jwt", AsyncMock(return_value={"user_id": "u", "scopes": set(scopes)}))
+    inner = _Inner()
+    mw = server_dupl.BearerAuthMiddleware(inner, 'Bearer resource_metadata="https://x/.well-known/oauth-protected-resource/mcp", scope="clarity.write"')
+    headers = [(b"authorization", b"Bearer abc.def.ghi")]
+    if content_length:
+        headers.append((b"content-length", str(len(body)).encode()))
+    parts = chunks if chunks is not None else [body]
+    msgs = [{"type": "http.request", "body": p, "more_body": i < len(parts) - 1} for i, p in enumerate(parts)]
+    sent = []
+
+    async def receive():
+        return msgs.pop(0) if msgs else {"type": "http.disconnect"}
+
+    async def send(m):
+        sent.append(m)
+    await mw({"type": "http", "method": "POST", "path": "/mcp", "headers": headers}, receive, send)
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    return start["status"], dict(start["headers"]), inner
+
+
+@pytest.mark.asyncio
+async def test_token_without_scope_gets_403_insufficient_scope(monkeypatch):
+    """Would still pass: a scope check that is bypassed on GET (all methods share the path)."""
+    status, headers, inner = await _run_bearer(set(), monkeypatch=monkeypatch)
+    assert status == 403 and not inner.called
+    www = headers[b"www-authenticate"].decode()
+    assert 'error="insufficient_scope"' in www and 'scope="clarity.write"' in www
+    assert 'resource_metadata="https://x/.well-known/oauth-protected-resource/mcp"' in www
+
+
+@pytest.mark.asyncio
+async def test_scoped_token_passes_with_body_replayed_intact(monkeypatch):
+    """Would still pass: replay that drops a later chunk (single-chunk body here; chunked below)."""
+    status, _, inner = await _run_bearer({"clarity.write"}, body=b'{"jsonrpc":"2.0"}', monkeypatch=monkeypatch)
+    assert status == 200 and inner.body == b'{"jsonrpc":"2.0"}'
+
+
+@pytest.mark.asyncio
+async def test_body_over_limit_is_413_header_and_stream(monkeypatch):
+    """Both layers: honest Content-Length, and a chunked body without one.
+    Would still pass: a limit enforced only for POST (GET/DELETE carry no body)."""
+    from mcp_server.mindsort_claude import config
+    monkeypatch.setattr(config, "MAX_MCP_BODY_SIZE_BYTES", 10)
+    status, _, inner = await _run_bearer({"clarity.write"}, body=b"x" * 11, monkeypatch=monkeypatch)
+    assert status == 413 and not inner.called
+    status, _, inner = await _run_bearer({"clarity.write"}, chunks=[b"x" * 6, b"x" * 6],
+                                         content_length=False, monkeypatch=monkeypatch)
+    assert status == 413 and not inner.called
+    status, _, inner = await _run_bearer({"clarity.write"}, chunks=[b"x" * 5, b"y" * 5],
+                                         content_length=False, monkeypatch=monkeypatch)
+    assert status == 200 and inner.body == b"xxxxxyyyyy"     # exactly at the limit is admitted
+
+
+@pytest.mark.asyncio
+async def test_request_log_protocol_version_and_ip_only_on_errors(monkeypatch):
+    """D-6 and D-13. Would still pass: IPs logged by uvicorn (disabled by configure_logging)."""
+    from unittest.mock import MagicMock
+    from mcp_server.mindsort_claude import server_dupl
+    rec = MagicMock()
+    monkeypatch.setattr(server_dupl, "logger", rec)
+
+    async def app_with(status):
+        async def app(scope, receive, send):
+            await send({"type": "http.response.start", "status": status, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+        return app
+    for status in (200, 401):
+        mw = server_dupl.RequestLoggingMiddleware(await app_with(status), service_name="t")
+        scope = {"type": "http", "method": "POST", "path": "/mcp", "client": ("198.51.100.7", 1),
+                 "headers": [(b"mcp-protocol-version", b"2025-11-25"), (b"x-forwarded-for", b"198.51.100.7")]}
+
+        async def receive():
+            return {"type": "http.request", "body": b""}
+
+        async def send(m):
+            pass
+        await mw(scope, receive, send)
+    ok_kwargs = rec.info.call_args.kwargs
+    err_kwargs = rec.warning.call_args.kwargs
+    assert ok_kwargs["mcp_protocol_version"] == "2025-11-25" and "client_ip" not in ok_kwargs
+    assert err_kwargs["client_ip"] == "198.51.100.7" and err_kwargs["mcp_protocol_version"] == "2025-11-25"
+
+
+@pytest.mark.asyncio
+async def test_head_mcp_sends_no_wildcard_cors_for_foreign_origin():
+    """Would still pass: a wildcard on another route (only HEAD /mcp built its own)."""
+    from mcp_server.mindsort_claude import server_dupl
+    sent = []
+    mw = server_dupl.HeadMcpMiddleware(None, allowed_origins=["https://claude.ai"])
+
+    async def send(m):
+        sent.append(m)
+    for origin, expect in ((b"https://evil.example", None), (b"https://claude.ai", b"https://claude.ai")):
+        sent.clear()
+        await mw({"type": "http", "method": "HEAD", "path": "/mcp", "headers": [(b"origin", origin)]}, None, send)
+        hdrs = dict(sent[0]["headers"])
+        assert hdrs.get(b"access-control-allow-origin") == expect
+
+
+@pytest.mark.asyncio
+async def test_jwks_forced_refetch_has_cooldown():
+    """Would still pass: a cooldown that never expires (key rotation would then break
+    forever) — covered by the second half."""
+    import time
+    from unittest.mock import AsyncMock, patch
+    from mcp_server.clarity import mcp_auth
+    cache = mcp_auth.JWKSCache()
+    cache._jwks, cache._fetched_at = {"keys": []}, time.time()
+    from unittest.mock import MagicMock
+    cache._http_client = MagicMock()
+    cache._http_client.get = AsyncMock()
+    assert await cache.fetch_jwks(force=True) == {"keys": []}
+    cache._http_client.get.assert_not_called()          # within the cooldown: no backend call
+    cache._fetched_at = time.time() - mcp_auth.JWKS_FORCE_REFETCH_COOLDOWN_SECONDS - 1
+    cache._http_client.get.return_value = MagicMock(status_code=200, json=lambda: {"keys": [1]},
+                                                    raise_for_status=lambda: None)
+    try:
+        await cache.fetch_jwks(force=True)
+    except Exception:
+        pass                                             # response shape aside, it must TRY
+    cache._http_client.get.assert_called_once()         # after the cooldown: refetches
+    assert mcp_auth.JWKS_FORCE_REFETCH_COOLDOWN_SECONDS <= 300
+
+
+# ---------------------------------------------------------------------------
+# D-10 — persistence configuration fails at boot in production, not silently later
+# ---------------------------------------------------------------------------
+
+_PROD_ENV = {
+    "ENV": "production",
+    "CLARITY_CLAUDE_MCP_SERVER_URL": "https://mindsort-mcp.priority-guard.com",
+    "CLARITY_CLAUDE_AUDIENCE": "https://mindsort-mcp.priority-guard.com/mcp",
+    "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
+    "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
+    "CLARITY_CLAUDE_BACKEND_URL": "https://www.priority-guard.com",
+    "CLARITY_CLAUDE_JWKS_URL": "https://www.priority-guard.com/oauth/pg/jwks",
+    "CLARITY_CLAUDE_ISSUER": "https://www.priority-guard.com",
+    "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
+    "INTERNAL_API_SECRET": "s3cret",
+    "CLARITY_BACKEND_URL": "https://www.priority-guard.com",
+    "PATH": "",
+}
+
+
+@pytest.mark.parametrize("override,ok", [
+    ({}, True),
+    ({"INTERNAL_API_SECRET": ""}, False),
+    ({"CLARITY_BACKEND_URL": "http://localhost:8000"}, False),
+    ({"CLARITY_BACKEND_URL": ""}, False),
+])
+def test_production_boot_guard_for_persistence_config(override, ok):
+    """Would still pass: a wrong-but-HTTPS backend host (not checkable without a list of
+    allowed hosts)."""
+    import subprocess
+    import sys
+    env = {**_PROD_ENV, **override}
+    r = subprocess.run([sys.executable, "-c", "import mcp_server.mindsort_claude.config"],
+                       env=env, capture_output=True, text=True)
+    if ok:
+        assert r.returncode == 0, r.stderr[-800:]
+    else:
+        assert r.returncode != 0 and "persistence configuration invalid" in r.stderr
+
+
+def test_create_app_configures_structured_logging():
+    """D-13: JSON rendering, exceptions formatted without locals, uvicorn access log off.
+    Would still pass: DEBUG level in production (level is ENV-driven, ENV=dev here)."""
+    import logging
+    import structlog
+    saved = structlog.get_config()
+    try:
+        from mcp_server.mindsort_claude.server_dupl import create_app
+        create_app()
+        procs = [type(p).__name__ if not callable(p) or hasattr(p, "__class__") else p
+                 for p in structlog.get_config()["processors"]]
+        names = " ".join(str(p) for p in structlog.get_config()["processors"])
+        assert "JSONRenderer" in names
+        assert "format_exc_info" in names or "ExceptionRenderer" in names
+        assert "RichTracebackFormatter" not in names and "ConsoleRenderer" not in names
+        assert logging.getLogger("uvicorn.access").disabled is True
+        assert procs
+    finally:
+        structlog.configure(**saved)
+        logging.getLogger("uvicorn.access").disabled = False
