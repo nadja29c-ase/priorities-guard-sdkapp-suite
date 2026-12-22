@@ -263,25 +263,25 @@ async def consent_endpoint(
         params["state"] = state
 
     success_url = f"{redirect_uri}?{urlencode(params)}"
+    # Inc B (2026-12-22, audit F27): the redirect is logged by HOSTNAME ONLY. The
+    # previous code_prefix=authorization_code[:8] and success_url[:80] / location=
+    # success_url[:80] put the first characters of the authorization code into the logs
+    # (with the claude.ai callback, ~36 of them). Never log the code, the full URL or
+    # its query string here.
+    redirect_host = urlparse(redirect_uri).hostname
     request_logger.info(
         "oauth.consent.redirect_prepared",
         user_id=user_id,
         auth_context_id=auth_context_id,
-        redirect_host=urlparse(redirect_uri).netloc,
-        redirect_path=urlparse(redirect_uri).path,
+        redirect_host=redirect_host,
         state_present=state is not None,
-        code_prefix=authorization_code[:8],
         has_session_cookie=True,
-    )
-    request_logger.info(
-        "oauth.consent.redirect_url",
-        success_url_prefix=success_url[:80],
     )
     response = RedirectResponse(url=success_url, status_code=302)
     request_logger.info(
         "oauth.consent.redirect_sent",
         status_code=302,
-        location=success_url[:80],
+        redirect_host=redirect_host,
         has_set_cookie=True,
     )
 

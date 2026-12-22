@@ -461,6 +461,57 @@ class TestConsentEndpoint:
                 assert "state=test-state" in location
 
     @pytest.mark.asyncio
+    async def test_consent_allow_logs_redirect_hostname_only(self, client):
+        """Inc B F27: the consent redirect is logged by hostname only — no part of the
+        authorization code, the full redirect URL or its query string reaches the logs.
+
+        Would still pass: a different log call elsewhere (e.g. the token endpoint)
+        logging the code — this test covers the consent step only."""
+        code = "SECRETCODE-0123456789abcdef"
+        mock_context = {
+            "client_id": "test-client-id",
+            "client_name": "Test Client",
+            "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            "code_challenge_method": "S256",
+            "scope": "focused.read",
+            "state": "test-state",
+            "nonce": "",
+            "redirect_uri": "https://claude.ai/api/mcp/auth_callback",
+            "user_id": str(uuid4()),
+        }
+        recorder = MagicMock()
+        fake_logger = MagicMock()
+        fake_logger.bind.return_value = recorder
+
+        # DB writes stubbed: the neighbouring allow-path tests post a random user_id and
+        # fail on an IntegrityError at the consent insert (pre-existing, known-red); this
+        # test exercises only the redirect logging.
+        with patch("backend.core.oauth_provider.consent_ui.get_authorization_context", new_callable=AsyncMock) as mock_get_context, \
+             patch("backend.core.oauth_provider.consent_ui.create_authorization_code", new_callable=AsyncMock) as mock_create_code, \
+             patch("backend.core.oauth_provider.consent_ui.record_consent", new_callable=AsyncMock), \
+             patch("backend.core.oauth_provider.consent_ui.create_session", new_callable=AsyncMock, return_value="a" * 64), \
+             patch("backend.core.oauth_provider.consent_ui.logger", fake_logger):
+            mock_get_context.return_value = mock_context
+            mock_create_code.return_value = code
+            response = await client.post(
+                "/oauth/focused/consent",
+                data={"auth_context_id": str(uuid4()), "action": "allow"},
+            )
+
+        assert response.status_code == 302
+        assert f"code={code}" in response.headers["location"]  # the redirect itself is unchanged
+
+        logged = [(c.args, c.kwargs) for m in ("debug", "info", "warning", "error")
+                  for c in getattr(recorder, m).call_args_list]
+        blob = repr(logged)
+        assert code[:4] not in blob, "authorization code fragment logged"
+        assert "auth_callback?" not in blob and "test-state" not in blob, "redirect URL/query logged"
+        events = {args[0]: kwargs for args, kwargs in logged if args}
+        assert events["oauth.consent.redirect_prepared"]["redirect_host"] == "claude.ai"
+        assert events["oauth.consent.redirect_sent"]["redirect_host"] == "claude.ai"
+        assert "oauth.consent.redirect_url" not in events
+
+    @pytest.mark.asyncio
     async def test_consent_deny_redirects_with_error(self, client):
         """POST /consent with action=deny should redirect with access_denied error."""
         mock_context = {
