@@ -207,6 +207,30 @@ input (§7) · **PASS** / **N/A**.
 | D-16 | Render health check, DB timeouts (F49, F50) | Set `/health`; add pool/statement timeouts | Prod config; shared backend |
 | D-17 | Tests (F54–F56) | Delete `test_www_authenticate.py`; fix the 3 shim tests; isolate shim tests | Deleting a test file |
 
+### 6.1 Owner decisions 2026-12-22 (all of D-1 … D-17)
+
+| ID | Decision | Round |
+|---|---|---|
+| D-1 | Text only: new priorities go through `start_prioritization_flow`; `set_priority` on a new target records no criterion; facts say "no criterion recorded". Re-ranking keeps the existing reason | M1 |
+| D-2 | Fix now; test each tool (`edit_board`, `start_prioritization_flow`) | M1 |
+| D-3 | Item length 500 + count limit in organize_thoughts; PG's body-size guard on `/mcp` | M1 |
+| D-4 | **Decided by owner: no fix for now** (booleans, no user text) | — |
+| D-5 | W9, W10, W24 fixed, ext-apps pinned to 1.7.4, one rebuild. W22/W23 **decided by owner: unchanged** | M1 |
+| D-6 | Now: backend guard (reject multipart + cap body size on `/oauth/*/token`, `/oauth/*/revoke`, consent POST) and `MCP-Protocol-Version` logging on the MCP servers. Later: separate dependency increment, two rounds (FastAPI/starlette, then mcp + uvicorn). Not a blocker | B2 (guard); M1 (MindSort-Claude logging) |
+| D-7 | Yes: 403 `insufficient_scope`, JWKS refetch cooldown, CORS fix | M1 |
+| D-8 | F27 done (`1a8e746`). F25 (rate-limit key on the Render-recorded IP) and F24 (redirect hostname on consent screen) in B2. F32: explained in the M1/B2 report, owner decides | B2 |
+| D-9 | Remove the unused `/oauth/*` proxy routes on the MindSort-Claude host | M1 |
+| D-10 | Yes, as recommended (remove dead secret var + doc rows; prod boot guard for persistence secret; https/host check on `CLARITY_BACKEND_URL`) | M1 |
+| D-11 | With the cleanup increment later | — |
+| D-12 | Repo copy is canonical; the Drive PDF gets a pointer | docs |
+| D-13 | `LOG_LEVEL=INFO`, structlog JSON, IP addresses only where needed; IP disclosure added to the privacy-policy list | M1 + policy list |
+| D-14 | Accurate wording now (what mindsort@ can do; account deletion by email within one month); implementation later | M1 |
+| D-15 | **Decided by owner: no load test for now.** Risk: capacity above the conservative scenario (≈ 2 req/s) is unmeasured; single Starter instance; the shared backend is not sized for MindSort traffic; no `/mcp` rate limit (F25) | — |
+| D-16 | Render health check `/health`; DB `pool_timeout` + statement timeout | B2 (DB), Render config |
+| D-17 | Yes; delete `test_www_authenticate.py` only after showing its behaviour is covered elsewhere | M1 |
+| — | Backend 8-char token/state prefixes in logs (session, Google): fix in B2 | B2 |
+| — | PG-Claude register-proxy body logging: **separate small PG-Claude increment after Inc B**; documented here only | after Inc B |
+
 ## 7. Pending owner inputs
 
 Live privacy policy EN + DE (URLs); English ToS URL; retention PDF or "CSV is authoritative"; current listing text
