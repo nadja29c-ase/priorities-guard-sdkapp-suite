@@ -30,7 +30,8 @@ class ClarityCluster(Base):
     """
     Saved board snapshots for Clarity (Increment 12: explicit save model).
 
-    Each row represents a user's explicitly saved board via `save_board` tool.
+    Each row is a user's saved board. Since the DB-only migration (Increment 06) the board
+    tools persist it automatically; the `save_board` tool no longer exists.
 
     PERSISTENCE SEMANTICS: Single-row-per-user (replace-latest).
         Each POST upserts the user's snapshot (INSERT or UPDATE if exists).

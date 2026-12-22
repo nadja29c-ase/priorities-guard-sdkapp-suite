@@ -81,7 +81,7 @@ The tool also supports replacing or reclustering an existing board from a comple
     "load_saved_board": """
 Retrieves the user's saved MindSort board and displays it through the board widget.
 
-This tool is available only for explicit board-display requests, such as viewing, showing, or loading the board. It is not a general context-retrieval tool and is not used for planning or unrelated task execution.
+Used for explicit board-display requests, such as viewing, showing, or loading the board. It is not a general context-retrieval tool and is not used for planning or unrelated task execution.
 
 For existing-board data needed before merging or reclustering, use read_board_before_editing. For targeted board modifications, use edit_board.
 
@@ -95,7 +95,7 @@ Used when the existing board contents are required to construct a complete merge
 
 It is not used for displaying the board, general context retrieval, planning, or unrelated requests. Explicit board-display requests use load_saved_board. Targeted additions, renames, deletions, tags, or priority changes use edit_board.
 
-The result contains clusters, board-history state, empty-snapshot state, and the saved-board hash when available.
+The result states whether a saved board exists and whether it is empty, and contains the complete board text (cluster and subcluster names, thought items, tags) inside a <board_data> block. A board too large to show in full is reported as such, with cluster names and item counts only.
 """,
 
     "start_prioritization_flow": """
@@ -113,7 +113,7 @@ Cluster and subcluster targets are identified with name. Individual thought-item
     "edit_board": """
 Performs targeted modifications on an existing MindSort board. Supported changes include adding a small number of items, renaming or deleting board elements, adding or removing tags, setting or clearing priorities, and applying batches of specific operations.
 
-Board existence must already be established in the current conversation through load_saved_board, read_board_before_editing, or organize_thoughts. The board is fetched automatically; no board payload is accepted.
+The saved board is fetched automatically; no board payload is accepted. A call without a saved board is rejected.
 
 This tool is appropriate for:
 - One to three targeted additions with known destination clusters
@@ -123,7 +123,7 @@ This tool is appropriate for:
 
 Four or more new thoughts, ambiguous placement, or requests to reorganize the board require the complete-board flow: read_board_before_editing followed by organize_thoughts.
 
-Initial priority selection based on a prioritization criterion uses start_prioritization_flow rather than edit_board. For set_priority, the same precondition applies: each target is one the user named themselves; a target the assistant proposed and the user only accepted is not a user-named priority.
+Initial priority selection based on a prioritization criterion uses start_prioritization_flow rather than edit_board. For set_priority, the same precondition applies: each target is one the user named themselves; a target the assistant proposed and the user only accepted is not a user-named priority. set_priority records the rank only: re-ranking a target keeps the criterion already stored for it, and a target without an existing priority gets no criterion. Priorities with a criterion are set through start_prioritization_flow.
 
 Thought items can be targeted by their text as it appears on the board (matching ignores letter case and leading or trailing spaces), with parent_name when the same text appears in more than one place. If both text and item_index are supplied, item_index takes precedence.
 """,
@@ -140,6 +140,11 @@ _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
     # matching ignores case and leading/trailing spaces only (board_utils.normalize_name:
     # strip().lower()). ChatGPT keeps the shared text.
     "edit_board": {
+        ("properties", "operations"): (
+            "Batch mode: several operations applied in order. A call uses either operation "
+            "(single) or operations (batch); a call with both is rejected. If any operation "
+            "fails, none of the batch is saved."
+        ),
         # Inc A follow-up (2026-12-21): set_priority carries the same user-named
         # precondition as start_prioritization_flow, so suggested priorities are not a
         # valid input on either tool. Description-only.
@@ -177,6 +182,36 @@ _CLAUDE_SCHEMA_DESCRIPTION_PATCHES: dict[str, dict[tuple, str]] = {
             "True when the user explicitly confirms that no additional thoughts remain. "
             "The confirmation is user-provided rather than inferred. Required to be true "
             "for the board to be saved."
+        ),
+        # Inc B (F08): the shared texts said "Aim for at least 2" (subclusters with fewer are
+        # rejected), "Use only these values" and "Only tag when user intent is clear and
+        # dominant" (directives). Stated as the actual input rules, Claude-only.
+        ("properties", "clusters", "items", "properties", "thought_items"): (
+            "Direct thought items of the cluster. A cluster with exactly one item and no "
+            "subclusters is moved into an Unclustered cluster by the server."
+        ),
+        ("properties", "clusters", "items", "properties", "subclusters"): (
+            "Optional nested groupings within the cluster."
+        ),
+        ("properties", "clusters", "items", "properties", "subclusters", "items", "properties", "thought_items"): (
+            "Thought items in this subcluster. Minimum 2; a subcluster with fewer items is rejected."
+        ),
+        ("properties", "clusters", "items", "properties", "tags"): (
+            "Optional, up to 3. A tag marks the dominant kind of attention a cluster needs."
+        ),
+        ("properties", "clusters", "items", "properties", "tags", "items"): (
+            "Allowed values: align, automate, decide, delegate, learn, research, test. "
+            "decide = choices needing resolution, research = unknowns to investigate, "
+            "test = assumptions to validate, delegate = work for others, automate = repetitive "
+            "work, learn = skill gaps, align = needs discussion with others. Values outside "
+            "this list are dropped."
+        ),
+        ("properties", "clusters", "items", "properties", "subclusters", "items", "properties", "tags"): (
+            "Optional, up to 3. A tag marks the dominant kind of attention a subcluster needs."
+        ),
+        ("properties", "clusters", "items", "properties", "subclusters", "items", "properties", "tags", "items"): (
+            "Allowed values: align, automate, decide, delegate, learn, research, test (meanings "
+            "as for cluster tags). Values outside this list are dropped."
         ),
         ("properties", "clusters", "items", "properties", "cluster_name"): (
             "Name representing the common theme of the contained thought items. "

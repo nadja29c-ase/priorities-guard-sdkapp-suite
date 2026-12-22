@@ -50,7 +50,7 @@ _GROUP_A_TOOLS = frozenset({
 })
 
 # Tools whose projection carries full item TEXT (needed to reconstruct the board for
-# organize_thoughts). edit_board stays names+counts: it targets items by exact text the
+# organize_thoughts). edit_board stays names+counts: it targets items by the text the
 # model already supplies, and refuses bulk additions rather than reclustering.
 _FULL_TEXT_TOOLS = frozenset({
     "read_board_before_editing",

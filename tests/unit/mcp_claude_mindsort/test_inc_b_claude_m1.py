@@ -140,3 +140,79 @@ def test_fail_closed_shows_no_item_text_but_states_the_consequence():
     text = _adapt(tool, structured, msg)
     assert "x" * 50 not in text
     assert ad._INCOMPLETE_PROHIBITION in _outside_blocks(text)
+
+
+# ---------------------------------------------------------------------------
+# M1 part 2 — description accuracy (F08), D-1 text, error texts (F09), D-14
+# ---------------------------------------------------------------------------
+
+def _claude_tools():
+    import asyncio
+    from mcp_server.mindsort_claude.tools_list_dupl import list_tools_for_claude
+    return {t.name: t for t in asyncio.run(list_tools_for_claude())}
+
+
+def _all_text(tool):
+    import json
+    return tool.description + json.dumps(tool.inputSchema)
+
+
+@pytest.mark.parametrize("phrase", [
+    "Aim for at least 2", "Use only these values", "Only tag when", "available only for",
+    "saved-board hash", "must already be established", "Use EITHER",
+    "use for complex clusters instead",
+])
+def test_inaccurate_or_directive_phrases_gone_from_claude_tools(phrase):
+    """Would still pass: the same inaccuracy phrased differently."""
+    hits = [n for n, t in _claude_tools().items() if phrase.lower() in _all_text(t).lower()]
+    assert not hits, (phrase, hits)
+
+
+def test_claude_tools_state_actual_rules():
+    """Would still pass: rules stated correctly but not enforced (enforcement is tested in clarity)."""
+    t = _claude_tools()
+    ot = _all_text(t["organize_thoughts"])
+    assert "Minimum 2; a subcluster with fewer items is rejected" in ot
+    assert "Values outside this list are dropped" in ot
+    eb = t["edit_board"].description
+    assert "re-ranking a target keeps the criterion already stored for it" in eb
+    assert "a target without an existing priority gets no criterion" in eb
+    assert "Priorities with a criterion are set through start_prioritization_flow" in eb
+    assert "A call without a saved board is rejected" in eb
+    assert "<board_data>" in t["read_board_before_editing"].description
+
+
+@pytest.mark.asyncio
+async def test_unadvertised_tool_is_unknown_not_reconnect():
+    """`_diagnostic_tiny_widget` is in the shared registry but not advertised to Claude.
+    Would still pass: an advertised tool missing from TOOL_SCOPES (covered elsewhere)."""
+    from mcp_server.mindsort_claude.handlers.tools_dupl import call_tool_request
+    req = mcp_types.CallToolRequest(method="tools/call",
+                                    params=mcp_types.CallToolRequestParams(name="_diagnostic_tiny_widget", arguments={}))
+    res = await call_tool_request(req)
+    text = res.content[0].text
+    assert res.isError and text.startswith("Unknown tool: _diagnostic_tiny_widget")
+    assert "reconnect" not in text.lower()
+
+
+@pytest.mark.asyncio
+async def test_internal_error_names_the_tool_and_is_not_generic(monkeypatch):
+    """Would still pass: an internal error raised before dispatch (auth paths unchanged)."""
+    from unittest.mock import AsyncMock
+    from mcp_server.mindsort_claude.handlers import tools_dupl
+    monkeypatch.setattr(tools_dupl, "authenticate_request",
+                        AsyncMock(return_value={"user_id": "u1", "correlation_id": "c1"}))
+    tool = tools_dupl.get_tool("load_saved_board")
+    monkeypatch.setattr(tool, "handle", AsyncMock(side_effect=RuntimeError("boom")))
+    req = mcp_types.CallToolRequest(method="tools/call",
+                                    params=mcp_types.CallToolRequestParams(name="load_saved_board", arguments={}))
+    res = await tools_dupl.call_tool_request(req)
+    text = res.content[0].text
+    assert res.isError and "load_saved_board" in text and "Something went wrong" not in text
+
+
+def test_delete_facts_state_account_deletion_route():
+    """D-14. Would still pass: the widget or listing stating a different route."""
+    from mcp_server.mindsort_claude.claude_result_facts_dupl import facts_for
+    f = facts_for("delete_my_data", {"status": "deleted", "deleted": {"clarity_clusters": 1}}, False, {})
+    assert "mindsort@priority-guard.com" in f and "within one month" in f

@@ -8,7 +8,7 @@ Tests:
 1. test_add_thought_item_preserves_priorities — add item to board with P1/P2, verify priorities unchanged
 2. test_add_tag_preserves_priorities — add tag to board with priorities, verify priorities unchanged
 3. test_remove_tag_preserves_priorities — remove tag from board with priorities, verify priorities unchanged
-4. test_add_then_save_persists — add_thought_item → save_board → load_saved_board shows new item
+4. (removed in Inc B — see test_inc_b_shared_fixes.py::test_edit_board_add_thought_item_is_persisted) shows new item
 """
 
 import pytest
@@ -228,78 +228,6 @@ class TestNewOperationsPriorityPreservation:
         assert "new thought" in later["thought_items"]
 
 
-class TestAddThenSavePersists:
-    """
-    Integration test: add_thought_item → save_board → load_saved_board
-    shows new item.
-    """
-
-    @pytest.mark.asyncio
-    async def test_add_then_save_persists(self):
-        """
-        add_thought_item → save_board → load_saved_board shows new item.
-        """
-        from mcp_server.clarity.tools.save_board import handle as save_handle
-        from mcp_server.clarity.tools.load_saved_board import handle as load_handle
-
-        # Start with a board
-        board = [
-            make_cluster("Work", items=["task1"]),
-            make_cluster("Home", items=["chore"]),
-        ]
-
-        # Add a thought item
-        result1 = await edit_handle(
-            user_id="test-user",
-            correlation_id="test-corr",
-            arguments={
-                "board": board,
-                "operation": "add_thought_item",
-                "parent_name": "Work",
-                "text": "new important task",
-            },
-        )
-
-        assert result1.isError is None or result1.isError is False
-        updated_board = result1.structuredContent["clusters"]
-
-        # Verify new item was added
-        work = next(c for c in updated_board if c["cluster_name"] == "Work")
-        assert "new important task" in work["thought_items"]
-
-        # Mock persistence and save
-        mock_persist = AsyncMock(return_value=True)
-        with patch("mcp_server.clarity.tools.save_board.persist_cluster", mock_persist):
-            result2 = await save_handle(
-                user_id="test-user",
-                correlation_id="test-corr",
-                arguments={
-                    "clusters": updated_board,
-                    "thought_items": ["task1", "new important task", "chore"],
-                },
-            )
-
-        assert result2.isError is None or result2.isError is False
-
-        # Mock retrieval with updated board (simulating what was saved)
-        with patch("mcp_server.clarity.tools.load_saved_board.get_cluster", new_callable=AsyncMock) as mock_get:
-            mock_get.return_value = {
-                "cluster_id": "test-id",
-                "cluster_data": {
-                    "clusters": updated_board,
-                    "sum_thought_items": 3,
-                },
-                "created_at": "2025-01-15T10:00:00Z",
-            }
-            result3 = await load_handle(
-                user_id="test-user",
-                correlation_id="test-corr",
-                arguments={},
-            )
-
-        assert result3.isError is None or result3.isError is False
-        loaded_clusters = result3.structuredContent["clusters"]
-
-        # Verify the new item is in the loaded board
-        loaded_work = next(c for c in loaded_clusters if c["cluster_name"] == "Work")
-        assert "new important task" in loaded_work["thought_items"]
+# TestAddThenSavePersists removed in Inc B (it imported the deleted save_board module and
+# could not run). Replacement: tests/unit/mcp_clarity/test_inc_b_shared_fixes.py::
+# test_edit_board_add_thought_item_is_persisted.

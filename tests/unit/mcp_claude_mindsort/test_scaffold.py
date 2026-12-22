@@ -60,7 +60,7 @@ _FIXTURE_REBOUND_GLOBALS = (
 
 
 @pytest.fixture(autouse=True)
-def restore_mcp_auth_globals():
+def restore_mcp_auth_globals(clarity_true_originals):
     """
     Restore clarity.mcp_auth globals after each test.
 
@@ -88,15 +88,12 @@ def restore_mcp_auth_globals():
     import mcp_server.clarity.mcp_auth as clarity_mcp_auth
     import mcp_server.clarity.config as clarity_config
 
-    # Save original values for all rebound globals BEFORE any test imports the shim
-    # Unconditional deepcopy: no-op for strings/ints, future-proof for any mutable type
-    original_mcp_auth = {}
-    for name in _FIXTURE_REBOUND_GLOBALS:
-        value = getattr(clarity_mcp_auth, name)
-        original_mcp_auth[name] = copy.deepcopy(value)
-
-    # Also save clarity_config.MCP_SERVER_URL (not rebound but sometimes mutated by tests)
-    original_config_mcp_server_url = clarity_config.MCP_SERVER_URL
+    # Inc B (K3d): restore to the TRUE originals captured by the root conftest before
+    # collection. A per-test snapshot here was already polluted whenever another module
+    # (test_bearer_auth_validation imports the shim at module level) ran first.
+    true_mcp_auth, true_config_mcp_server_url = clarity_true_originals
+    original_mcp_auth = {name: copy.deepcopy(true_mcp_auth[name]) for name in _FIXTURE_REBOUND_GLOBALS}
+    original_config_mcp_server_url = true_config_mcp_server_url
 
     yield
 
@@ -330,8 +327,8 @@ def test_advertised_tools_are_all_authorized(set_dev_env):
     advertised-but-403 defect for any other tool.
 
     ONE-DIRECTIONAL BY DESIGN, same reason as invariant 1. TOOL_SCOPES may also
-    carry keys that are not advertised (e.g. the obsolete `save_board` tombstone);
-    that is inert and out of scope here.
+    carry keys that are not advertised; that is inert and out of scope here (the
+    obsolete `save_board` tombstone was removed in Inc B).
 
     This is a CI invariant, NOT a startup assert: scope-map/registry drift is
     harmless at runtime (the dispatcher rejects unknown tools before scope
@@ -1430,7 +1427,7 @@ print(repr(shim.REBOUND_GLOBALS))
     )
     assert result.returncode == 0, f"Subprocess failed: {result.stderr}"
 
-    shim_globals = ast.literal_eval(result.stdout.strip())
+    shim_globals = ast.literal_eval(result.stdout.strip().splitlines()[-1])  # Inc B K3: config logs a line first (178e770)
 
     # Compare with fixture list
     assert set(_FIXTURE_REBOUND_GLOBALS) == set(shim_globals), (
@@ -1497,7 +1494,7 @@ print(repr(result))
     )
     assert result.returncode == 0, f"Subprocess failed: {result.stderr}"
 
-    true_originals = ast.literal_eval(result.stdout.strip())
+    true_originals = ast.literal_eval(result.stdout.strip().splitlines()[-1])  # Inc B K3: config logs a line first (178e770)
 
     # Compare current values in clarity_mcp_auth with true originals
     mismatches = []
@@ -1571,7 +1568,7 @@ print(repr(shim.REBOUND_GLOBALS))
     )
     assert result.returncode == 0, f"Subprocess failed: {result.stderr}"
 
-    rebound_globals = set(ast.literal_eval(result.stdout.strip()))
+    rebound_globals = set(ast.literal_eval(result.stdout.strip().splitlines()[-1]))  # Inc B K3: config logs a line first (178e770)
 
     # Verify exact match
     missing_from_tuple = shim_assignments - rebound_globals

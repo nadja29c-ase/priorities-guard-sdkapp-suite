@@ -370,9 +370,8 @@ async def test_challenge_responses_set_cache_control_no_store(trusted_jwks):
 # a differentiated scope is ever introduced, they fail loudly and force A22's
 # authorization limb to be revisited rather than silently becoming reachable.
 #
-# Iterates the ADVERTISED set, not all of TOOL_SCOPES — the map still carries a
-# `save_board` tombstone for a tool deleted in the auto-persist migration, which is
-# not advertised and would false-fire.
+# Iterates the ADVERTISED set, not all of TOOL_SCOPES (the former `save_board`
+# tombstone was removed in Inc B; the set-based check stays correct either way).
 
 def test_every_advertised_tool_requires_only_the_single_granted_scope():
     from mcp_server.mindsort_claude.tools_list_dupl import CLAUDE_ADVERTISED_TOOLS

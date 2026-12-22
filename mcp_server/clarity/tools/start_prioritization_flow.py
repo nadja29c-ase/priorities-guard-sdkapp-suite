@@ -40,7 +40,7 @@ logger = structlog.get_logger(__name__)
 # Error Messages
 # ============================================================================
 
-ERROR_TOO_MANY_PRIORITIES = "Maximum 3 priorities allowed. Please select up to 3 clusters or subclusters."
+ERROR_TOO_MANY_PRIORITIES = "Maximum 3 priorities allowed (clusters, subclusters or thought items)."
 ERROR_DUPLICATE_RANK = "Each priority rank (P1, P2, P3) can only be assigned once."
 ERROR_INVALID_CLUSTER = "Cluster or subcluster not found. Please reference a valid name from the current board."
 ERROR_BACKEND_UNAVAILABLE = "Your board could not be loaded right now, so no priorities were saved. Please try again in a moment."

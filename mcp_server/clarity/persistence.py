@@ -238,8 +238,9 @@ async def delete_cluster(user_id: str, correlation_id: str | None = None) -> dic
                 "DELETE",
                 f"{BACKEND_URL}/api/clarity/data",
                 headers=headers,
-                # Defense in depth: MCP tool validates confirm=True before calling,
-                # backend also validates. Double-validation is intentional.
+                # The MCP tool has no confirm parameter (Claude's approval prompt for the
+                # destructive annotation is the user-facing safeguard); the backend still
+                # requires confirm=True as a guard against accidental callers.
                 json={"confirm": True},
             ),
             timeout=TIMEOUT_S,
@@ -258,7 +259,7 @@ async def delete_cluster(user_id: str, correlation_id: str | None = None) -> dic
                      status=response.status_code,
                      user_id=user_id,
                      response_bytes=len(response.content))
-            return {"status": "error", "message": "Session expired. Please reconnect."}
+            return {"status": "error", "message": "The MindSort AI server could not authorize the request to its storage service, so the board was not deleted. Please try again later or contact mindsort@priority-guard.com."}
 
         # Validation failed (confirm=false)
         if response.status_code == 400:

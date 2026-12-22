@@ -29,7 +29,7 @@ from mcp_server.mindsort_claude.mcp_auth_dupl import (
 )
 from mcp_server.mindsort_claude.response_adapter_dupl import adapt_tool_result
 # Widget-0b: inject Claude widget URI for widget-producing tool results
-from mcp_server.mindsort_claude.tools_list_dupl import _WIDGET_PRODUCING_TOOLS
+from mcp_server.mindsort_claude.tools_list_dupl import _WIDGET_PRODUCING_TOOLS, CLAUDE_ADVERTISED_TOOLS
 from mcp_server.mindsort_claude.handlers.resources_dupl import WIDGET_URI
 
 logger = structlog.get_logger(__name__)
@@ -58,14 +58,17 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
     # ============================================================
     # LOOKUP TOOL IN REGISTRY
     # ============================================================
-    tool = get_tool(name)
+    # Inc B (F09): dispatch only what Claude is told exists. A registered-but-unadvertised
+    # tool (e.g. the OpenAI-only diagnostic) used to fall through to scope enforcement and
+    # answer "Insufficient permissions. Please reconnect your account." — untrue.
+    tool = get_tool(name) if name in CLAUDE_ADVERTISED_TOOLS else None
     if tool is None:
         logger.warning("tool.dispatch.unknown", tool_name=name)
         return mcp_types.CallToolResult(
             content=[
                 mcp_types.TextContent(
                     type="text",
-                    text=f"Unknown tool: {name}",
+                    text=f"Unknown tool: {name}. MindSort AI tools: {', '.join(sorted(CLAUDE_ADVERTISED_TOOLS))}.",
                 )
             ],
             isError=True,
@@ -128,7 +131,8 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
-                text="Something went wrong. Please try again later."
+                text=(f"The MindSort AI server hit an internal error while running {name}, "
+                      "so the request may not have been completed. Trying again later may work.")
             )],
             isError=True,
         )
@@ -144,7 +148,8 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
-                text="Internal error: tool returned invalid response type."
+                text=(f"The MindSort AI server returned an invalid result for {name}, "
+                      "so the request may not have been completed.")
             )],
             isError=True,
         )

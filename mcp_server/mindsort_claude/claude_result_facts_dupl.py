@@ -231,7 +231,8 @@ def _delete_my_data(s: dict, is_error: bool, args: dict) -> str | None:
     if status == "deleted" and "deleted" in s:
         return (
             "The saved MindSort AI board was permanently deleted. This tool deletes MindSort AI "
-            "board data only; full account deletion is handled via mindsort@priority-guard.com."
+            "board data only. Deleting the whole account (sign-in record and consent) is done "
+            "on request by email to mindsort@priority-guard.com and handled within one month."
         )
     if status == "deleted":
         return "There was no saved MindSort AI board; MindSort AI board data is clear."

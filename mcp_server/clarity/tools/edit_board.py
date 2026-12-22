@@ -1111,7 +1111,7 @@ async def handle(
             return mcp_types.CallToolResult(
                 content=[mcp_types.TextContent(
                     type="text",
-                    text=f"Operation {i + 1} ({op.operation}) failed: {error}"
+                    text=f"Operation {i + 1} ({op.operation}) failed: {error} No changes were saved."
                 )],
                 isError=True,
             )

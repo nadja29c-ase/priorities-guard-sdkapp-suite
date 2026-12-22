@@ -56,7 +56,7 @@ async def handle(
     Args:
         user_id: Authenticated user ID from JWT
         correlation_id: Request correlation ID for tracing
-        arguments: { confirm: bool }
+        arguments: {} (no parameters)
 
     Returns:
         CallToolResult with deletion status

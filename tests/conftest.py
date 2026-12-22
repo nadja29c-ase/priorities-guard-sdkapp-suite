@@ -44,6 +44,34 @@ from backend.apps.clarity import db_models as clarity_db_models  # noqa: F401 - 
 from backend.apps.priority_guardian import db_models as pg_db_models  # noqa: F401 - Import PG models
 from backend.core.oauth_provider import models as oauth_models  # noqa: F401 - Import OAuth models
 
+# =============================================================================
+# Clarity auth globals — TRUE originals, captured before any test module is collected
+# =============================================================================
+# Inc B (K3/K3d): importing mcp_server.mindsort_claude.mcp_auth_dupl REBINDS
+# mcp_server.clarity.mcp_auth's module globals to MindSort-Claude values, process-wide.
+# tests/unit/mcp_claude_mindsort/test_bearer_auth_validation.py imports the shim at
+# module level, so the rebinding already happens during COLLECTION — every per-test
+# snapshot taken later is polluted. The root conftest is imported before any test
+# module, so this is the only point where the clarity values are still the originals.
+import copy as _copy  # noqa: E402
+import mcp_server.clarity.mcp_auth as _clarity_mcp_auth  # noqa: E402
+import mcp_server.clarity.config as _clarity_config  # noqa: E402
+
+CLARITY_REBOUND_GLOBALS = (
+    "CLARITY_JWKS_URL", "CLARITY_ISSUER", "CLARITY_AUDIENCE", "MCP_SERVER_URL",
+    "MCP_RESOURCE_URL", "TOOL_SCOPES", "TOKEN_EXPIRY_GRACE_SECONDS",
+    "JWKS_CACHE_TTL_SECONDS", "JWKS_MAX_STALE_SECONDS", "JWKS_FETCH_TIMEOUT_SECONDS",
+)
+_CLARITY_TRUE_ORIGINALS = {n: _copy.deepcopy(getattr(_clarity_mcp_auth, n)) for n in CLARITY_REBOUND_GLOBALS}
+_CLARITY_TRUE_CONFIG_MCP_SERVER_URL = _clarity_config.MCP_SERVER_URL
+
+
+@pytest.fixture(scope="session")
+def clarity_true_originals():
+    """(mcp_auth globals, config.MCP_SERVER_URL) as they were before any shim import."""
+    return dict(_CLARITY_TRUE_ORIGINALS), _CLARITY_TRUE_CONFIG_MCP_SERVER_URL
+
+
 # Test database URL
 TEST_DATABASE_URL = "postgresql+asyncpg://localhost/priority_guardian_test"
 TEST_DATABASE_URL_SYNC = "postgresql+psycopg://localhost/priority_guardian_test"

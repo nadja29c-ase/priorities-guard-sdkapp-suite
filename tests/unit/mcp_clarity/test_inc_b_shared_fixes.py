@@ -265,3 +265,41 @@ async def test_delete_error_message_names_mindsort_address():
     with patch.object(p, "get_http_client", return_value=client):
         r = await p.delete_cluster("u1", "c1")
     assert r["status"] == "error" and "mindsort@priority-guard.com" in r["message"]
+
+
+# ---------------------------------------------------------------------------
+# Replacement for the dead TestAddThenSavePersists (it imported the deleted
+# save_board module). Since the DB-only migration, edit_board persists itself.
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_edit_board_add_thought_item_is_persisted():
+    """add_thought_item → the board passed to persist_cluster contains the new item and
+    keeps the existing ones.
+
+    Would still pass: a backend that ignores the POST (backend round trip is the live
+    persist test's job)."""
+    from mcp_server.clarity.tools import edit_board as eb
+    persist = AsyncMock(return_value="cid")
+    with patch.object(eb, "get_cluster", AsyncMock(return_value=_board())), \
+         patch.object(eb, "persist_cluster", persist):
+        r = await eb.handle("u1", "c1", {"operation": "add_thought_item", "parent_name": "Work",
+                                         "text": "new thought"})
+    assert not r.isError
+    saved = persist.call_args.kwargs["cluster_data"]["clusters"][0]["thought_items"]
+    assert "new thought" in [i if isinstance(i, str) else i.get("text") for i in saved]
+    assert {"alpha item", "beta item"} <= {i if isinstance(i, str) else i.get("text") for i in saved}
+
+
+# ---------------------------------------------------------------------------
+# D-17 / K1: the one assertion of the deleted mcp_server/clarity/tests/test_www_authenticate.py
+# that no other test covered. Its other assertions are covered by test_auth.py
+# TestMetaBuilders (format, resource_metadata URL, invalid_token, insufficient_scope);
+# its 403 scope= assertions described behaviour removed on purpose in 61a134a.
+# ---------------------------------------------------------------------------
+
+def test_unauthorized_meta_carries_error_description():
+    """Would still pass: an empty error_description value."""
+    from mcp_server.clarity.mcp_auth import build_unauthorized_meta
+    header = build_unauthorized_meta()["mcp/www_authenticate"][0]
+    assert 'error="invalid_token"' in header and 'error_description="' in header
