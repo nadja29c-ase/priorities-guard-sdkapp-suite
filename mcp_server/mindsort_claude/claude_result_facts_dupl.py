@@ -18,7 +18,8 @@ non-free-text fields: counts, ranks, booleans, status values and error codes.
 Never from a guidance string, and never from user-authored text (cluster names,
 item text, free-text reasons) — so neither shared guidance nor board content can
 reach the model through it. A priority's `reason` is shown only when it is one of
-the three category values; any other value is reported as "criterion recorded".
+the three category values; other non-empty text is reported as "criterion recorded", and a
+missing or empty reason as "no criterion recorded".
 
 Facts describe state precisely enough for Claude to infer the next step (board
 exists or not, collection complete or in progress, priorities set with their
@@ -51,7 +52,14 @@ def _priority_of(node: Any) -> tuple[str, str] | None:
     if rank not in ("P1", "P2", "P3"):
         return None
     reason = pr.get("reason")
-    label = reason if reason in _CRITERION_CATEGORIES else "criterion recorded"
+    # Inc B (F04): a priority without a reason (set through edit_board's set_priority on a
+    # new target) has NO criterion — reporting it as "criterion recorded" was false.
+    if reason in _CRITERION_CATEGORIES:
+        label = reason
+    elif isinstance(reason, str) and reason.strip():
+        label = "criterion recorded"   # free text: present, never echoed
+    else:
+        label = "no criterion recorded"
     return rank, label
 
 
@@ -112,6 +120,10 @@ def _error(structured: dict) -> str | None:
 
 
 _STORAGE_ERROR = "The change was not saved because of a storage error; the saved board is unchanged."
+_BACKEND_UNAVAILABLE = (
+    "The saved board could not be loaded because of a temporary backend error, so nothing was "
+    "changed. This is not the same as having no saved board."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -175,6 +187,8 @@ def _start_prioritization_flow(s: dict, is_error: bool, args: dict) -> str | Non
     code = _error(s)
     if code == "persist_failed":
         return _STORAGE_ERROR
+    if code == "backend_unavailable":
+        return _BACKEND_UNAVAILABLE
     if code:
         fields = s.get("invalid_fields")
         names = (
@@ -198,6 +212,8 @@ def _edit_board(s: dict, is_error: bool, args: dict) -> str | None:
     code = _error(s)
     if code == "persist_failed":
         return _STORAGE_ERROR
+    if code == "backend_unavailable":
+        return _BACKEND_UNAVAILABLE
     if code == "too_many_additions":
         return (
             "No change was saved: edit_board accepts 1–3 item additions per call. Adding four or "

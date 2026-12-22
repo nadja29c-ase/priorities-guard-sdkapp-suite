@@ -244,10 +244,13 @@ def test_d3_order_facts_then_summary_then_projection_and_boundary_intact():
     Would still pass: a second boundary-breaking route through a non-text content block."""
     res = _adapt("read_board_before_editing", _CASES[9][1], False, "Summary line.")
     t = _visible(res)
-    assert t.index("Saved board:") < t.index("Summary line.") < t.index("<board_data>")
-    assert t.count("</board_data>") == 1
+    # Inc B (F06): the handler summary now sits in its own boundary block, before the board
+    # block. Facts first; no user text before the first block; two balanced blocks.
+    import re
+    assert t.index("Saved board:") < t.index("Summary line.") < t.index("HOSTILE-NAME")
+    assert len(re.findall(r"(?m)^</board_data>$", t)) == 2 == t.count("</board_data>")
     assert t.count("&lt;/board_data&gt;") == 1
-    assert "HOSTILE-NAME" not in t.split("<board_data>", 1)[0]
+    assert "HOSTILE-NAME" not in t.split("\n<board_data>\n", 1)[0]
 
 
 def test_d3_facts_bounded_and_escaped_like_other_sources():

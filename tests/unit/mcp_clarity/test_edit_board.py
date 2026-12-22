@@ -15,6 +15,7 @@ Tests:
 """
 
 import pytest
+from unittest.mock import AsyncMock, patch
 from mcp_server.clarity.tools.edit_board import (
     handle,
     _op_set_priority,
@@ -414,8 +415,20 @@ class TestHandler:
 
     @pytest.mark.asyncio
     async def test_no_board_provided(self):
-        """Returns error when board is empty."""
-        result = await handle(
+        """Returns error when no board exists.
+
+        Inc B D-2: get_cluster is mocked to return None (no board). Before, this test did
+        not mock it: the call to localhost failed, persistence returned its error sentinel,
+        and the handler wrongly reported that outage as "no board" — the test passed
+        because of that bug."""
+        with patch("mcp_server.clarity.tools.edit_board.get_cluster", new=AsyncMock(return_value=None)):
+            result = await self._handle_no_board()
+
+        assert result.isError is True
+        assert ERROR_NO_BOARD in result.content[0].text
+
+    async def _handle_no_board(self):
+        return await handle(
             user_id="test-user",
             correlation_id="test-corr",
             arguments={
@@ -425,9 +438,6 @@ class TestHandler:
                 "rank": "P1",
             },
         )
-
-        assert result.isError is True
-        assert ERROR_NO_BOARD in result.content[0].text
 
     @pytest.mark.asyncio
     async def test_cluster_not_found_via_handler(self):

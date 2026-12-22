@@ -31,6 +31,7 @@ from .board_utils import (
     match_all_by_name,
 )
 from ..persistence import get_cluster, persist_cluster
+from ..log_safety import validation_error_summary, exception_type, build_error_codes, error_code
 
 logger = structlog.get_logger(__name__)
 
@@ -56,6 +57,7 @@ VALID_OPERATIONS = {
 # Error Messages
 # ============================================================================
 
+ERROR_BACKEND_UNAVAILABLE = "Your board could not be loaded right now, so no edits were saved. Please try again in a moment."
 ERROR_NO_BOARD = "No board found. Create one with organize_thoughts first."
 ERROR_INVALID_OPERATION = "Invalid operation. Supported: set_priority, clear_priority, rename_cluster, rename_subcluster, delete_cluster, delete_subcluster, delete_thought_item, clear_all_priorities, add_thought_item, add_tag, remove_tag"
 ERROR_MISSING_TARGET = "Target not specified. Provide target_name or item_index + parent_name."
@@ -495,6 +497,24 @@ def _find_thought_item_by_text(
 # ============================================================================
 
 
+def _existing_reason(node) -> Optional[str]:
+    """The criterion already stored on a board node's priority, if any (Inc B F04).
+
+    set_priority carries no reason field, and apply_priorities writes
+    {"rank", "reason"} for every target it is given — so re-ranking a target that
+    already has a priority used to overwrite its criterion with None. Carrying the
+    stored reason forward keeps it. A target with no existing priority gets None:
+    criteria are recorded through start_prioritization_flow (owner decision D-1).
+    """
+    if not isinstance(node, dict):
+        return None
+    pr = node.get("priority")
+    if not isinstance(pr, dict):
+        return None
+    reason = pr.get("reason")
+    return reason if isinstance(reason, str) and reason.strip() else None
+
+
 def _op_set_priority(clusters: List[dict], target_name: Optional[str],
                      parent_name: Optional[str], item_index: Optional[int],
                      rank: Optional[str], text: Optional[str] = None) -> tuple:
@@ -548,7 +568,8 @@ def _op_set_priority(clusters: List[dict], target_name: Optional[str],
 
         # Canonical parent name — apply_priorities keys items (parent_name, index).
         canonical_parent = _stored_name_of(container, container_type)
-        priority = PriorityInput(item_index=item_index, parent_name=canonical_parent, rank=rank)
+        priority = PriorityInput(item_index=item_index, parent_name=canonical_parent, rank=rank,
+                                 reason=_existing_reason(items[item_index]))
     elif target_name:
         # Targeting a cluster or subcluster — a BOTH-TYPES operation, so cross-type
         # ambiguity applies (Q3: this check is new here; previously a name that was both
@@ -562,7 +583,8 @@ def _op_set_priority(clusters: List[dict], target_name: Optional[str],
             return None, ERROR_CLUSTER_NOT_FOUND.format(name=target_name)
 
         # Canonical container name, not the caller's string.
-        priority = PriorityInput(name=_stored_name_of(container, container_type), rank=rank)
+        priority = PriorityInput(name=_stored_name_of(container, container_type), rank=rank,
+                                 reason=_existing_reason(container))
     else:
         return None, ERROR_MISSING_TARGET
 
@@ -947,7 +969,7 @@ async def handle(
     except ValidationError as e:
         logger.warning("edit_board.validation_failed",
                       user_id=user_id,
-                      error=str(e.errors()))
+                      errors=validation_error_summary(e))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
@@ -960,6 +982,30 @@ async def handle(
     # FETCH BOARD FROM DB
     # ============================================================
     cluster_record = await get_cluster(user_id=user_id, correlation_id=correlation_id)
+    # Inc B (D-2): persistence returns the sentinel {"status": "error"} on a backend 5xx,
+    # timeout or exception. It is a non-empty dict, so the "no board" check below never saw
+    # it and the tool told the user they had NO board — steering towards organize_thoughts,
+    # which overwrites the real board once the backend recovers. Check it first, exactly as
+    # load_saved_board / read_board_before_editing do.
+    if isinstance(cluster_record, dict) and cluster_record.get("status") == "error":
+        logger.warning("edit_board.persistence_error", user_id=user_id)
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(
+                type="text",
+                text=ERROR_BACKEND_UNAVAILABLE,
+            )],
+            structuredContent={
+                "success": False,
+                "error": "backend_unavailable",
+                "state_modified": False,
+                "assistant_guidance": (
+                    "The saved board could not be loaded because of a temporary backend error. "
+                    "Tell the user their board could not be loaded right now and nothing was changed; "
+                    "ask them to try again in a moment. Do NOT tell them they have no board."
+                ),
+            },
+            isError=True,
+        )
     if not cluster_record:
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(type="text", text=ERROR_NO_BOARD)],
@@ -1061,7 +1107,7 @@ async def handle(
                           user_id=user_id,
                           operation=op.operation,
                           index=i + 1,
-                          error=error)
+                          error_code=error_code(error, _ERROR_CODES))
             return mcp_types.CallToolResult(
                 content=[mcp_types.TextContent(
                     type="text",
@@ -1111,7 +1157,7 @@ async def handle(
             )
         logger.info("edit_board.auto_persisted", user_id=user_id, cluster_id=cluster_id)
     except Exception as e:
-        logger.error("edit_board.persist_failed", user_id=user_id, error=str(e))
+        logger.error("edit_board.persist_failed", user_id=user_id, error_type=exception_type(e))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
@@ -1169,6 +1215,12 @@ async def handle(
 # ============================================================================
 # Self-register at import time
 # ============================================================================
+
+# Log-safe error codes (Inc B F03): built from this module's ERROR_* templates, so a log
+# line carries the template's code, never the formatted message with names or item text.
+_ERROR_CODES = build_error_codes(globals(), extra={
+    "invalid_rank_value": "Invalid rank: {rank}. Must be P1, P2, or P3.",
+})
 
 register_tool(ToolDefinition(
     name=NAME,

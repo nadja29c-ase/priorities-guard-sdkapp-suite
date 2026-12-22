@@ -32,6 +32,7 @@ from .board_utils import (
     normalize_name,
 )
 from ..persistence import get_cluster, persist_cluster
+from ..log_safety import validation_error_summary, exception_type, build_error_codes, error_code
 
 logger = structlog.get_logger(__name__)
 
@@ -42,6 +43,7 @@ logger = structlog.get_logger(__name__)
 ERROR_TOO_MANY_PRIORITIES = "Maximum 3 priorities allowed. Please select up to 3 clusters or subclusters."
 ERROR_DUPLICATE_RANK = "Each priority rank (P1, P2, P3) can only be assigned once."
 ERROR_INVALID_CLUSTER = "Cluster or subcluster not found. Please reference a valid name from the current board."
+ERROR_BACKEND_UNAVAILABLE = "Your board could not be loaded right now, so no priorities were saved. Please try again in a moment."
 ERROR_NO_BOARD = "No board available. Use organize_thoughts first to create a board."
 ERROR_PARENT_AND_CHILD = "Cannot prioritize both a cluster and its subcluster. Choose one."
 ERROR_INVALID_RANK = "Invalid rank. Must be P1, P2, or P3."
@@ -578,6 +580,30 @@ async def handle(
     # FETCH BOARD FROM DB
     # ============================================================
     cluster_record = await get_cluster(user_id=user_id, correlation_id=correlation_id)
+    # Inc B (D-2): persistence returns the sentinel {"status": "error"} on a backend 5xx,
+    # timeout or exception. It is a non-empty dict, so the "no board" check below never saw
+    # it and the tool told the user they had NO board — steering towards organize_thoughts,
+    # which overwrites the real board once the backend recovers. Check it first, exactly as
+    # load_saved_board / read_board_before_editing do.
+    if isinstance(cluster_record, dict) and cluster_record.get("status") == "error":
+        logger.warning("start_prioritization_flow.persistence_error", user_id=user_id)
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(
+                type="text",
+                text=ERROR_BACKEND_UNAVAILABLE,
+            )],
+            structuredContent={
+                "success": False,
+                "error": "backend_unavailable",
+                "state_modified": False,
+                "assistant_guidance": (
+                    "The saved board could not be loaded because of a temporary backend error. "
+                    "Tell the user their board could not be loaded right now and nothing was changed; "
+                    "ask them to try again in a moment. Do NOT tell them they have no board."
+                ),
+            },
+            isError=True,
+        )
     if not cluster_record:
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(type="text", text=ERROR_NO_BOARD)],
@@ -606,7 +632,8 @@ async def handle(
         priorities = [PriorityInput.model_validate(p) for p in raw_priorities]
     except Exception as e:
         logger.warning("start_prioritization_flow.priority_parse_failed",
-                      user_id=user_id, error=str(e))
+                      user_id=user_id, error_type=exception_type(e),
+                      errors=validation_error_summary(e))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
@@ -629,7 +656,7 @@ async def handle(
     if error:
         logger.info("start_prioritization_flow.validation_error",
                    user_id=user_id,
-                   error=error)
+                   error_code=error_code(error, _ERROR_CODES))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
@@ -680,7 +707,7 @@ async def handle(
             )
         logger.info("start_prioritization_flow.auto_persisted", user_id=user_id, cluster_id=cluster_id)
     except Exception as e:
-        logger.error("start_prioritization_flow.persist_failed", user_id=user_id, error=str(e))
+        logger.error("start_prioritization_flow.persist_failed", user_id=user_id, error_type=exception_type(e))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",
@@ -789,6 +816,12 @@ Now follow user's lead — they may want to discuss next steps, or they may be d
 # ============================================================================
 # Self-register at import time
 # ============================================================================
+
+# Log-safe error codes (Inc B F03): built from this module's ERROR_* templates, so a log
+# line carries the template's code, never the formatted message with names in it.
+_ERROR_CODES = build_error_codes(globals(), extra={
+    "missing_target_kind": "Priority must have either 'name' (for cluster/subcluster) or 'item_index' + 'parent_name' (for thought item).",
+})
 
 register_tool(ToolDefinition(
     name=NAME,

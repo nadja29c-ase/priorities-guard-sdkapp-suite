@@ -23,6 +23,7 @@ from ..tool_logic import organize_thoughts as format_clusters  # Renamed from cl
 from ..persistence import persist_cluster
 from ..handlers.resources import WIDGET_URI
 from ..mcp_auth import build_invalid_params_error
+from ..log_safety import validation_error_summary, exception_type, build_error_codes, error_code
 
 logger = structlog.get_logger(__name__)
 
@@ -362,8 +363,7 @@ async def handle(
                 orphaned_items.append(thought_items[0])
                 logger.info(
                     "organize_thoughts.repair_single_item_cluster",
-                    cluster_name=cluster.get("cluster_name", "unknown"),
-                    item=thought_items[0],
+                    item_length=len(thought_items[0]) if isinstance(thought_items[0], str) else None,
                     user_id=user_id,
                 )
             else:
@@ -411,8 +411,8 @@ async def handle(
         # LLM Error Compensation - repair common malformed inputs
         # ---------------------------------------------------------------
         logger.warning("organize_thoughts.validation_failed_attempt_repair",
-                      error=str(type(e).__name__),
-                      details=str(e.errors()))
+                      error=exception_type(e),
+                      errors=validation_error_summary(e))
 
         clusters_data = None
         thoughts_exhausted = arguments.get("thoughts_exhausted", False)  # Default: user may have more
@@ -495,7 +495,7 @@ async def handle(
         except ValidationError as repair_error:
             logger.error("organize_thoughts.repair_failed",
                         reason="revalidation_failed",
-                        details=str(repair_error.errors()))
+                        errors=validation_error_summary(repair_error))
             return mcp_types.CallToolResult(
                 content=[mcp_types.TextContent(
                     type="text",
@@ -554,7 +554,7 @@ async def handle(
             )
         logger.info("organize_thoughts.auto_persisted", user_id=user_id, cluster_id=cluster_id)
     except Exception as e:
-        logger.error("organize_thoughts.persist_failed", user_id=user_id, error=str(e))
+        logger.error("organize_thoughts.persist_failed", user_id=user_id, error_type=exception_type(e))
         return mcp_types.CallToolResult(
             content=[mcp_types.TextContent(
                 type="text",

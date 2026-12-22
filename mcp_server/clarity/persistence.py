@@ -87,7 +87,7 @@ async def persist_cluster(
                 # Backend returned 201 but missing cluster_id - contract violation
                 log.warning("clarity.persist.malformed_response",
                            user_id=user_id,
-                           response=response.text[:200])
+                           response_bytes=len(response.content))
                 return None
             log.info("clarity.persist.success",
                     cluster_id=cluster_id,
@@ -100,24 +100,24 @@ async def persist_cluster(
             log.error("clarity.persist.auth_failed",
                      status=response.status_code,
                      user_id=user_id,
-                     response=response.text[:200])
+                     response_bytes=len(response.content))
         elif response.status_code == 422:
             # Validation failed: likely schema drift between MCP and backend
             log.error("clarity.persist.validation_failed",
                      status=response.status_code,
                      user_id=user_id,
-                     response=response.text[:200])
+                     response_bytes=len(response.content))
         else:
             # Other errors (404, 500, etc.)
             log.warning("clarity.persist.failed",
                        status=response.status_code,
                        user_id=user_id,
-                       response=response.text[:200])
+                       response_bytes=len(response.content))
         return None
 
     except Exception as e:
         log.warning("clarity.persist.error",
-                   error=str(e),
+                   error_type=type(e).__name__,
                    user_id=user_id)
         return None
 
@@ -184,18 +184,18 @@ async def get_cluster(user_id: str, correlation_id: str | None = None) -> dict |
             log.error("clarity.retrieve.auth_failed",
                      status=response.status_code,
                      user_id=user_id,
-                     response=response.text[:200])
+                     response_bytes=len(response.content))
         else:
             # Other errors (500, etc.)
             log.warning("clarity.retrieve.failed",
                        status=response.status_code,
                        user_id=user_id,
-                       response=response.text[:200])
+                       response_bytes=len(response.content))
         return {"status": "error"}
 
     except Exception as e:
         log.warning("clarity.retrieve.error",
-                   error=str(e),
+                   error_type=type(e).__name__,
                    user_id=user_id)
         return {"status": "error"}
 
@@ -257,7 +257,7 @@ async def delete_cluster(user_id: str, correlation_id: str | None = None) -> dic
             log.error("clarity.delete.auth_failed",
                      status=response.status_code,
                      user_id=user_id,
-                     response=response.text[:200])
+                     response_bytes=len(response.content))
             return {"status": "error", "message": "Session expired. Please reconnect."}
 
         # Validation failed (confirm=false)
@@ -265,18 +265,18 @@ async def delete_cluster(user_id: str, correlation_id: str | None = None) -> dic
             log.warning("clarity.delete.rejected",
                        status=response.status_code,
                        user_id=user_id,
-                       response=response.text[:200])
+                       response_bytes=len(response.content))
             return {"status": "rejected", "message": response.json().get("detail", "Deletion rejected.")}
 
         # Other errors (500, etc.)
         log.error("clarity.delete.failed",
                  status=response.status_code,
                  user_id=user_id,
-                 response=response.text[:200])
-        return {"status": "error", "message": "Failed to delete data. Please try again or contact clarity@priority-guard.com"}
+                 response_bytes=len(response.content))
+        return {"status": "error", "message": "Deleting your MindSort AI board could not be confirmed. Please try again later or contact mindsort@priority-guard.com."}
 
     except Exception as e:
         log.error("clarity.delete.error",
-                 error=str(e),
+                 error_type=type(e).__name__,
                  user_id=user_id)
-        return {"status": "error", "message": "Failed to delete data. Please try again or contact clarity@priority-guard.com"}
+        return {"status": "error", "message": "Deleting your MindSort AI board could not be confirmed. Please try again later or contact mindsort@priority-guard.com."}
