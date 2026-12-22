@@ -218,7 +218,7 @@ input (§7) · **PASS** / **N/A**.
 | D-5 | W9, W10, W24 fixed, ext-apps pinned to 1.7.4, one rebuild. W22/W23 **decided by owner: unchanged** | M1 |
 | D-6 | Now: backend guard (reject multipart + cap body size on `/oauth/*/token`, `/oauth/*/revoke`, consent POST) and `MCP-Protocol-Version` logging on the MCP servers. Later: separate dependency increment, two rounds (FastAPI/starlette, then mcp + uvicorn). Not a blocker | B2 (guard); M1 (MindSort-Claude logging) |
 | D-7 | Yes: 403 `insufficient_scope`, JWKS refetch cooldown, CORS fix | M1 |
-| D-8 | F27 done (`1a8e746`). F25 (rate-limit key on the Render-recorded IP) and F24 (redirect hostname on consent screen) in B2. F32: explained in the M1/B2 report, owner decides | B2 |
+| D-8 | F27 done (`1a8e746`). F25 (rate-limit key on the Render-recorded IP) and F24 (redirect hostname on consent screen **including the warning for local/loopback addresses**, as the spec requires) in B2. **F32 decided by owner: not now** — CIMD and the extra accepted audience (`MCP_SERVER_URL`) go to a later authorization-server increment (extra audience: revisit when MindSort-OpenAI is active again). Note for that increment: every new Claude connection registers a new OAuth client (DCR), and with the cleanup jobs not running (F35) the client table only grows — handle together with the cleanup increment | B2 / later AS increment |
 | D-9 | Remove the unused `/oauth/*` proxy routes on the MindSort-Claude host | M1 |
 | D-10 | Yes, as recommended (remove dead secret var + doc rows; prod boot guard for persistence secret; https/host check on `CLARITY_BACKEND_URL`) | M1 |
 | D-11 | With the cleanup increment later | — |
