@@ -22,8 +22,9 @@
 | Component | URL |
 |-----------|-----|
 | Issuer | `https://www.priority-guard.com` |
-| PG OAuth endpoints | `https://www.priority-guard.com/oauth/pg/*` |
-| MindSort OAuth endpoints | `https://www.priority-guard.com/oauth/mindsort/*` |
+| PG OAuth endpoints (PG-OpenAI, PG-Claude) | `https://www.priority-guard.com/oauth/pg/*` |
+| MindSort-OpenAI OAuth endpoints (ADR_005 Shape #2, path-qualified issuer) | `https://www.priority-guard.com/oauth/mindsort/*` |
+| MindSort-Claude OAuth endpoints (ADR_005 Shape #3, root issuer — corrected 2026-12-22) | `https://www.priority-guard.com/oauth/pg/*` via root AS metadata `https://www.priority-guard.com/.well-known/oauth-authorization-server`; scope `clarity.write`. Not `/oauth/mindsort/*` |
 
 ---
 

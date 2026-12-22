@@ -328,6 +328,15 @@ on unauthenticated `/mcp`, BEFORE FastMCP closes the stream. **Copy PG's
 
 ### 8.5 OAuth discovery + proxy routes — copy PG pattern
 
+> **Correction 2026-12-22 (Inc B audit, F-path / O29):** as built and live, MindSort-Claude uses ADR_005
+> **Shape #3**: protected-resource metadata on `mindsort-mcp.priority-guard.com` lists
+> `authorization_servers: ["https://www.priority-guard.com"]` (root issuer), and the root AS metadata points to
+> `https://www.priority-guard.com/oauth/pg/*` with scope `clarity.write`. Claude therefore does **not** need the
+> OAuth endpoints on the MCP host's origin, and the same-origin proxy routes described below (`/oauth/jwks`,
+> `/oauth/authorize`, `/oauth/token`, `/oauth/register` on the MCP host) are **live but unused** (Inc B audit
+> F26, decision D-9). `/oauth/mindsort/*` is MindSort-**OpenAI** (Shape #2), never MindSort-Claude.
+> The text below is the original plan and is kept for history.
+
 Claude requires issuer + all OAuth endpoints on the **same origin** as the MCP
 server. PG solves this with same-origin OAuth proxy routes (`/oauth/jwks`,
 `/oauth/authorize`, `/oauth/token`, `/oauth/register`) forwarding to the shared
