@@ -13,7 +13,6 @@ Uses /oauth/pg/* endpoints (shared Priority Guardian OAuth provider).
 # CLARITY_CLAUDE_MCP_SERVER_URL   = <deployed Claude origin, NO /mcp>   e.g. https://mindsort-mcp.priority-guard.com
 # CLARITY_CLAUDE_MCP_RESOURCE_URL = <origin>/mcp                        (derives automatically; only set if overriding)
 # CLARITY_CLAUDE_OAUTH_ISSUER_URL = https://www.priority-guard.com/oauth/pg
-# CLARITY_CLAUDE_BACKEND_URL      = https://www.priority-guard.com
 # INTERNAL_API_SECRET             = <matches backend INTERNAL_API_SECRET>  (read by clarity/config.py for persistence)
 # CLARITY_BACKEND_URL             = https://www.priority-guard.com         (read by clarity/config.py for persistence)
 # CLARITY_CLAUDE_JWKS_URL         = https://www.priority-guard.com/oauth/pg/jwks
@@ -256,13 +255,9 @@ JWKS_FETCH_TIMEOUT_SECONDS = int(get_env(
 # Backend Configuration
 # ============================================================================
 
-# Inc B (D-9, 2026-12-22): the OAuth proxy routes that used this were removed. It is now
-# read only for the startup log and its production URL guard. Persistence uses
-# clarity's CLARITY_BACKEND_URL. Removing this variable is an open owner decision.
-BACKEND_URL = get_env(
-    "CLARITY_CLAUDE_BACKEND_URL",
-    default="http://localhost:8000"
-).rstrip("/")
+# Inc B (D-9/D-10, owner decision 2026-12-22): CLARITY_CLAUDE_BACKEND_URL removed. It fed
+# only the OAuth proxy routes (removed) and the startup log. The one backend address is
+# clarity's CLARITY_BACKEND_URL (persistence), guarded at boot below.
 
 # Inc B (D-10, 2026-12-22): CLARITY_CLAUDE_INTERNAL_API_SECRET was read here and used
 # nowhere — persistence sends clarity/config.py's INTERNAL_API_SECRET (env
@@ -443,7 +438,7 @@ if _is_production_env(ENV) and "localhost" in OAUTH_ISSUER_BASE:
 #
 # WHY THIS EXISTS. Ported from mcp_server/priority_guardian/config.py, which has
 # carried this invariant since inc_05. MindSort-Claude had no equivalent: only
-# OAUTH_ISSUER_BASE got a localhost check, so JWKS_URL, BACKEND_URL, MCP_SERVER_URL,
+# OAUTH_ISSUER_BASE got a localhost check, so JWKS_URL, MCP_SERVER_URL,
 # MCP_RESOURCE_URL, CLARITY_ISSUER and CLARITY_AUDIENCE could each hold a localhost
 # default in production and boot cleanly. Defaults in this module are localhost-based
 # for dev convenience; silently accepting them in production serves a broken stack
@@ -463,7 +458,7 @@ if _is_production_env(ENV) and "localhost" in OAUTH_ISSUER_BASE:
 # 2026-08-01: MCP_RESOURCE_URL from the live discovery document, OAUTH_ISSUER_BASE
 # from its authorization_servers entry, OAUTH_ISSUER_URL transitively via the
 # same-origin invariant above, CLARITY_AUDIENCE via the byte-exact boot guard,
-# CLARITY_ISSUER by its already-HTTPS default, and JWKS_URL / BACKEND_URL by the
+# CLARITY_ISSUER by its already-HTTPS default, and JWKS_URL by the
 # service functioning end-to-end (no token would validate and no board would persist
 # under the localhost defaults).
 if _is_production_env(ENV):
@@ -485,7 +480,6 @@ if _is_production_env(ENV):
         "CLARITY_CLAUDE_JWKS_URL": CLARITY_JWKS_URL,
         "CLARITY_CLAUDE_ISSUER": CLARITY_ISSUER,
         "CLARITY_CLAUDE_AUDIENCE": CLARITY_AUDIENCE,
-        "CLARITY_CLAUDE_BACKEND_URL (BACKEND_URL)": BACKEND_URL,
         "CLARITY_CLAUDE_MCP_SERVER_URL (MCP_SERVER_URL)": MCP_SERVER_URL,
         "CLARITY_CLAUDE_MCP_RESOURCE_URL (MCP_RESOURCE_URL)": MCP_RESOURCE_URL,
         "CLARITY_CLAUDE_OAUTH_ISSUER_URL (OAUTH_ISSUER_URL)": OAUTH_ISSUER_URL,

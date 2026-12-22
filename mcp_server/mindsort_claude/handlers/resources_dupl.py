@@ -44,7 +44,7 @@ logger = structlog.get_logger(__name__)
 # must import WIDGET_URI from here. Do not duplicate this string elsewhere.
 # See OPERATIONS_PREDEPLOY "Widget Bundle Changes" and ADR "Widget URI Consistency".
 
-WIDGET_VERSION = "17"
+WIDGET_VERSION = "18"  # Inc B D-5: W9/W10/W24 copy+a11y fixes, ext-apps pinned exactly
 WIDGET_URI = f"ui://mindsort-claude/dashboard-v{WIDGET_VERSION}.html"
 
 # MIME type: SDK declares "text/html;profile=mcp-app", PG ships "text/html+mcp"

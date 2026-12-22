@@ -638,7 +638,6 @@ def create_app():
     from mcp_server.mindsort_claude.config import (
         MCP_SERVER_URL,
         OAUTH_ISSUER_URL,
-        BACKEND_URL,
         CORS_ALLOWED_ORIGINS,
         SCOPES_SUPPORTED,
         IS_DEV,
@@ -673,7 +672,6 @@ def create_app():
         "mcp.server.startup",
         version="MindSort-Claude-01",
         server_file=os.path.abspath(__file__),
-        BACKEND_URL=BACKEND_URL,
         OAUTH_ISSUER_URL=OAUTH_ISSUER_URL,
         MCP_SERVER_URL=MCP_SERVER_URL,
         PORT=os.getenv("PORT"),

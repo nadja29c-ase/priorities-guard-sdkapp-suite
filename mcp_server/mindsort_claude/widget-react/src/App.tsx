@@ -793,7 +793,7 @@ function App() {
         }}
       >
         <p style={{ marginBottom: '8px', fontWeight: 500 }}>
-          Session expired
+          This board view could not connect
         </p>
         <p style={{ margin: 0 }}>
           Ask again to see your current board.
@@ -1560,7 +1560,7 @@ function OverflowActionRow({
 // - Board container: secondary background, 16px radius, 32px horizontal / 24px vertical padding
 // - Header: title + subtitle stacked, NO count (count removed for OpenAI parity)
 // - Empty state: OpenAI copy
-// - Auto-save footer: "Changes are saved automatically"
+// - (Inc B W9: auto-save footer removed — read-only view)
 // - Safe-area insets: KEPT (Claude requirement, no OpenAI equivalent)
 //
 // READ-ONLY: No mutation controls, no CRUD calls, no edit handlers
@@ -1799,18 +1799,8 @@ function FullscreenBoardView({
         </div>
       )}
 
-      {/* Auto-save footer (OpenAI parity) - FULLSCREEN ONLY */}
-      <p
-        style={{
-          fontSize: 'var(--font-text-xs-size, 12px)', // text-xs (keep, tokenized)
-          lineHeight: 'var(--font-text-xs-line-height, 1.4)',
-          color: 'var(--color-text-secondary, #3D3D3A)',
-          marginTop: '12px', // mt-3 (auto-save footer margin unchanged per §2/§4)
-          textAlign: 'left',
-        }}
-      >
-        Changes are saved automatically
-      </p>
+      {/* Inc B (W9): the "Changes are saved automatically" footer was removed — this
+          view cannot change anything, so the line promised behaviour it does not have. */}
     </div>
   )
 }
@@ -1962,7 +1952,9 @@ function FullscreenClusterCard({ cluster }: FullscreenClusterCardProps) {
         </div>
 
         {/* Right side: count pill (outlined, number only + sr-only text) */}
-        <span role="text" aria-label={`${thoughtCount} items in this cluster`}>
+        {/* Inc B (W24): role="text" is not a valid ARIA role; screen-reader text instead */}
+        <span>
+          <span className="sr-only" style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>{`${thoughtCount} items in this cluster`}</span>
           <span
             aria-hidden="true"
             style={{
@@ -2313,7 +2305,9 @@ function FullscreenSubclusterCard({ subcluster }: FullscreenSubclusterCardProps)
         </div>
 
         {/* Right side: count pill (outlined, number only + sr-only text) */}
-        <span role="text" aria-label={`${thoughtCount} items in this subcluster`}>
+        {/* Inc B (W24): role="text" is not a valid ARIA role; screen-reader text instead */}
+        <span>
+          <span className="sr-only" style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>{`${thoughtCount} items in this subcluster`}</span>
           <span
             aria-hidden="true"
             style={{

@@ -51,7 +51,6 @@ _PROD_ENV = {
     "CLARITY_CLAUDE_AUDIENCE": RESOURCE,
     "CLARITY_CLAUDE_JWKS_URL": "https://www.priority-guard.com/oauth/pg/jwks",
     "CLARITY_CLAUDE_ISSUER": "https://www.priority-guard.com",
-    "CLARITY_CLAUDE_BACKEND_URL": "https://www.priority-guard.com",
     "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
     "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
     "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
@@ -329,7 +328,6 @@ def test_module_import_fails_when_resource_and_audience_agree_on_an_invalid_valu
     "var,bad_value",
     [
         ("CLARITY_CLAUDE_JWKS_URL", "http://localhost:8000/oauth/pg/jwks"),
-        ("CLARITY_CLAUDE_BACKEND_URL", "http://localhost:8000"),
         ("CLARITY_CLAUDE_ISSUER", "http://www.priority-guard.com"),
     ],
 )
@@ -338,7 +336,7 @@ def test_module_import_fails_on_any_non_https_url_setting_in_production(var, bad
     Bug this catches: the invariants block covering only some settings. Before it existed,
     MindSort-Claude validated exactly one URL (OAUTH_ISSUER_BASE, localhost only) — so a
     JWKS_URL left at its localhost default would boot happily and then fail every token
-    validation, and a BACKEND_URL left at its default would lose every board write.
+    validation (CLARITY_BACKEND_URL, persistence, has its own guard since Inc B D-10).
 
     Each case overrides one variable, so a pass proves that variable specifically is
     covered rather than that some other guard happened to fire.
@@ -364,7 +362,6 @@ def test_module_import_succeeds_in_dev_with_localhost_everywhere():
         CLARITY_CLAUDE_MCP_RESOURCE_URL="http://localhost:8003/mcp",
         CLARITY_CLAUDE_AUDIENCE="http://localhost:8000",
         CLARITY_CLAUDE_JWKS_URL="http://localhost:8000/oauth/pg/jwks",
-        CLARITY_CLAUDE_BACKEND_URL="http://localhost:8000",
         CLARITY_CLAUDE_OAUTH_ISSUER_URL="http://localhost:8000/oauth/pg",
         CLARITY_CLAUDE_OAUTH_ISSUER_BASE="http://localhost:8000",
         CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS=None,

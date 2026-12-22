@@ -393,7 +393,6 @@ _PROD_ENV = {
     "CLARITY_CLAUDE_AUDIENCE": "https://mindsort-mcp.priority-guard.com/mcp",
     "CLARITY_CLAUDE_OAUTH_ISSUER_URL": "https://www.priority-guard.com/oauth/pg",
     "CLARITY_CLAUDE_OAUTH_ISSUER_BASE": "https://www.priority-guard.com",
-    "CLARITY_CLAUDE_BACKEND_URL": "https://www.priority-guard.com",
     "CLARITY_CLAUDE_JWKS_URL": "https://www.priority-guard.com/oauth/pg/jwks",
     "CLARITY_CLAUDE_ISSUER": "https://www.priority-guard.com",
     "CLARITY_CLAUDE_CORS_ALLOWED_ORIGINS": "https://claude.ai",
@@ -444,6 +443,18 @@ def test_create_app_configures_structured_logging():
         structlog.configure(**saved)
         logging.getLogger("uvicorn.access").disabled = False
 
+
+def test_facts_constants_match_shared_rules():
+    """K5: the facts module hard-codes the max and the categories; pin them to the
+    shared source and the Claude reason description. Would still pass: both changed
+    together in the wrong direction."""
+    from mcp_server.mindsort_claude import claude_result_facts_dupl as facts
+    from mcp_server.clarity.tools.board_utils import MAX_PRIORITIES
+    assert facts._MAX_PRIORITIES == MAX_PRIORITIES
+    reason = _claude_tools()["start_prioritization_flow"].inputSchema[
+        "properties"]["priorities"]["items"]["properties"]["reason"]["description"]
+    for cat in facts._CRITERION_CATEGORIES:
+        assert cat in reason
 
 
 # ---------------------------------------------------------------------------

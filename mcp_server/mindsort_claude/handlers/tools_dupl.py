@@ -51,6 +51,9 @@ async def call_tool_request(req: mcp_types.CallToolRequest) -> mcp_types.CallToo
     arguments = req.params.arguments or {}
     meta = getattr(req.params, '_meta', None) or {}
 
+    # DIVERGENCE (annotated Inc B, K5): the source dispatcher (clarity/handlers/tools.py)
+    # also logs `mcp.request.tools_call`; this copy logs only `tool.dispatch.received`
+    # (tool name + argument KEYS, never values). Intentional — one event per call.
     logger.debug("tool.dispatch.received",
                 tool_name=name,
                 argument_keys=list(arguments.keys()))

@@ -33,6 +33,9 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+# DIVERGENCE (annotated Inc B, K5): hard-coded rather than imported. The facts text must
+# not change silently when shared code changes; test_inc_a/test_inc_b pin both values
+# against the shared schema text and board_utils.MAX_PRIORITIES.
 _CRITERION_CATEGORIES = ("blocker", "goal-aligned", "relief")
 _MAX_PRIORITIES = 3
 

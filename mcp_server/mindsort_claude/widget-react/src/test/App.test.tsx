@@ -158,7 +158,7 @@ describe('App Component', () => {
     // probed via the skeleton root instead of the removed `Loading...` text. The
     // ordering assertions below are unchanged — this test's subject is guard ordering.
     expect(screen.getByRole('main', { name: /MindSort AI Board Overview/i })).toHaveAttribute('aria-busy', 'true')
-    expect(screen.queryByText('Session expired')).not.toBeInTheDocument()
+    expect(screen.queryByText('This board view could not connect')).not.toBeInTheDocument()
 
     // Advance past the 3s stale timeout
     await act(async () => {
@@ -167,7 +167,7 @@ describe('App Component', () => {
 
     // NOW should show stale overlay, NOT loading
     // This is the critical test: stale guard must come BEFORE loading guard
-    expect(screen.getByText('Session expired')).toBeInTheDocument()
+    expect(screen.getByText('This board view could not connect')).toBeInTheDocument()
     expect(screen.queryByRole('main', { name: /MindSort AI Board Overview/i })).not.toBeInTheDocument()
 
     vi.useRealTimers()
@@ -2379,7 +2379,7 @@ describe('Fullscreen Shell & Primitives Alignment (inc_fullscreen_shell_primitiv
     await setupFullscreen([{ cluster_name: 'Test', sum_thought_items: 1 }])
 
     // The auto-save footer should be present
-    expect(screen.getByText('Changes are saved automatically')).toBeInTheDocument()
+    expect(screen.queryByText('Changes are saved automatically')).not.toBeInTheDocument() // Inc B W9
   })
 
   // Test 8: Priority badges remain color-coded (intentional deviation)
@@ -2985,7 +2985,7 @@ describe('Fullscreen width + density (inc_fullscreen_width_and_density)', () => 
     const p1 = screen.getAllByText('P1')[0]
     expect(p1.getAttribute('style') || '').toContain('--color-background-danger')
     // Auto-save footer still present.
-    expect(screen.getByText('Changes are saved automatically')).toBeInTheDocument()
+    expect(screen.queryByText('Changes are saved automatically')).not.toBeInTheDocument() // Inc B W9
     // Subcluster still uses secondary background (nesting contrast) after padding change.
     const sub = container.querySelector('[aria-label="Subcluster: Alpha Sub"]')
     expect(sub?.getAttribute('style') || '').toContain('--color-background-secondary')

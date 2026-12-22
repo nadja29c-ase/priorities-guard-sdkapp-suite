@@ -398,7 +398,6 @@ class TestConfigGuards:
                 # inheriting their localhost defaults, so this fixture described a
                 # production environment that production would refuse to boot.
                 "CLARITY_CLAUDE_JWKS_URL": "https://www.priority-guard.com/oauth/pg/jwks",
-                "CLARITY_CLAUDE_BACKEND_URL": "https://www.priority-guard.com",
                 "PATH": "",
             },
             capture_output=True,
@@ -618,7 +617,6 @@ class TestConfigGuards:
                 # inheriting their localhost defaults, so this fixture described a
                 # production environment that production would refuse to boot.
                 "CLARITY_CLAUDE_JWKS_URL": "https://www.priority-guard.com/oauth/pg/jwks",
-                "CLARITY_CLAUDE_BACKEND_URL": "https://www.priority-guard.com",
                 "PATH": "",
             },
             capture_output=True,
