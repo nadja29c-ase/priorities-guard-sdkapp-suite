@@ -133,12 +133,13 @@ async def test_health_returns_ok(client):
     assert response.status_code == 200
     assert response.text == "ok"
 
-    # Also test root endpoint which returns JSON
+    # Inc C: root is PG's HTML page (icon link tags for the directory icon), no longer JSON.
     response = await client.get("/")
     assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "ok"
-    assert data["service"] == "mindsort-claude-mcp"
+    assert response.headers["content-type"].startswith("text/html")
+    assert '<link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">' in response.text
+    assert '<link rel="shortcut icon" href="/favicon.ico">' in response.text
+    assert "<title>MindSort AI MCP</title>" in response.text
 
 
 @pytest.mark.asyncio
@@ -2977,3 +2978,95 @@ def test_fixture_mechanics_pollute_then_restore():
         f"Restore failed: got {restored_value!r}, expected {original_value!r}"
     )
     assert "__test_pollution__" not in restored_value, "Pollution sentinel survived restore"
+
+
+# =====================================================================================
+# Inc C — directory icon: /favicon.ico, /favicon-64.png, /robots.txt, / (HTML)
+# =====================================================================================
+
+_INC_C_LOGO = (
+    __import__("pathlib").Path(__file__).resolve().parents[3]
+    / "mcp_server" / "mindsort_claude" / "static" / "logo-mindsort-96.png"
+)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/favicon.ico", "/favicon-64.png"])
+async def test_inc_c_favicon_serves_committed_png(client, path):
+    """Both favicon routes: 200, image/png, 1-day public cache, body == the committed
+    file, and that file decodes as a 96x96 RGBA PNG."""
+    import struct
+
+    response = await client.get(path)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "public, max-age=86400"
+    assert response.content == _INC_C_LOGO.read_bytes()
+
+    # PNG header, stdlib only (Pillow is not a project dependency): signature, then the
+    # IHDR chunk — width, height, bit depth 8, colour type 6 (= RGBA).
+    body = response.content
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+    assert body[12:16] == b"IHDR"
+    width, height, bit_depth, colour_type = struct.unpack(">IIBB", body[16:26])
+    assert (width, height) == (96, 96)
+    assert (bit_depth, colour_type) == (8, 6)
+
+
+@pytest.mark.asyncio
+async def test_inc_c_favicon_is_not_a_redirect(client):
+    """Served directly — Google's favicon service does not follow cross-origin redirects."""
+    response = await client.get("/favicon.ico", follow_redirects=False)
+    assert response.status_code == 200
+    assert "location" not in response.headers
+
+
+@pytest.mark.asyncio
+async def test_inc_c_robots_txt(client):
+    response = await client.get("/robots.txt")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert response.text == "User-agent: *\nAllow: /\n"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/", "/favicon.ico", "/favicon-64.png", "/robots.txt", "/health"])
+async def test_inc_c_public_routes_need_no_auth_and_mcp_still_401(client, path):
+    """New routes are reachable with no Authorization header (and with a claude.ai
+    Origin), and adding them did not open /mcp: unauthenticated POST /mcp is still 401."""
+    assert (await client.get(path)).status_code == 200
+    assert (await client.get(path, headers={"Origin": "https://claude.ai"})).status_code == 200
+    assert (await client.head(path)).status_code == 200
+
+    mcp = await client.post("/mcp", content=b"{}")
+    assert mcp.status_code == 401
+    assert "www-authenticate" in mcp.headers
+
+
+@pytest.mark.asyncio
+async def test_inc_c_favicon_missing_file_404(client, monkeypatch):
+    """Missing asset → 404 (not 500, not an empty 200)."""
+    import pathlib
+    real_exists = pathlib.Path.exists
+    monkeypatch.setattr(
+        pathlib.Path, "exists",
+        lambda self: False if self.name == "logo-mindsort-96.png" else real_exists(self),
+    )
+    response = await client.get("/favicon.ico")
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_inc_c_favicon_read_error_500(client, monkeypatch):
+    """Unexpected read error → 500."""
+    import pathlib
+    real_read = pathlib.Path.read_bytes
+
+    def boom(self):
+        if self.name == "logo-mindsort-96.png":
+            raise PermissionError("denied")
+        return real_read(self)
+
+    monkeypatch.setattr(pathlib.Path, "read_bytes", boom)
+    response = await client.get("/favicon.ico")
+    assert response.status_code == 500

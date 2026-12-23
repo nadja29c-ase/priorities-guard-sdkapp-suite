@@ -751,17 +751,81 @@ def create_app():
     discovery_app = Starlette(routes=discovery_routes)
     fastmcp_app.mount("/.well-known", discovery_app)
 
-    # Health endpoints (for monitoring and reviewer reachability checks)
+    # -------------------------------------------------------------------------
+    # Root page, health, robots.txt, favicon — Inc C (directory icon)
+    # -------------------------------------------------------------------------
+    # COPIED from priority_guardian_claude/server_dupl.py (health_root, health_check,
+    # robots_txt, favicon + route registrations; PG commits 6e87c5c…e5d1246). The Claude
+    # Directory listing icon points at this server's own /favicon.ico, the same way PG's
+    # points at https://mcp.priority-guard.com/favicon.ico. Served same-origin, no redirect
+    # (Google's favicon service does not follow cross-origin redirects).
+    #
+    # DIVERGENCE (annotated Inc C, K5 style) from the PG source:
+    #   - file name / title / body text are MindSort's.
+    #   - `/` returned JSON {"status","service"} here before Inc C; it is now PG's HTML
+    #     page (owner decision; Render healthCheckPath is empty for this service, so
+    #     nothing depends on the JSON). /health is unchanged: plain "ok".
+    #   - favicon logs drop `path=` and `file=__file__` (PG logs the absolute server path
+    #     on every request — noise, and it adds nothing RequestLoggingMiddleware lacks).
+    #     Dropped from ALL favicon events, consistently; PG's `favicon.request` event
+    #     carried nothing else, so it is omitted (favicon.serving / file_not_found /
+    #     exception are kept).
+    #   - favicon.exception logs the exception TYPE only, not str(e) — Inc B rule
+    #     (4d18840): exception logs carry no message text.
+    # All four routes are reachable without auth: every auth / origin / body-size check
+    # in this file matches path == "/mcp" exactly.
+    from pathlib import Path
+    from starlette.responses import HTMLResponse
+    from starlette.responses import Response as StarletteResponse
+
     async def health_root(request):  # noqa: ARG001
-        """Root health check - returns JSON for monitoring/reviewers."""
-        return JSONResponse({"status": "ok", "service": "mindsort-claude-mcp"})
+        """Root page with favicon links for Google crawler."""
+        html = '''<!DOCTYPE html>
+<html>
+<head>
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<title>MindSort AI MCP</title>
+</head>
+<body>
+<p>MindSort AI Claude MCP Server</p>
+</body>
+</html>'''
+        return HTMLResponse(content=html)
 
     async def health_check(request):  # noqa: ARG001
         """Simple health check endpoint."""
         return PlainTextResponse("ok")
 
+    async def robots_txt(request):  # noqa: ARG001
+        """Allow all crawlers for favicon discovery."""
+        return PlainTextResponse("User-agent: *\nAllow: /\n", media_type="text/plain")
+
     fastmcp_app.add_route("/", health_root, methods=["GET"])
     fastmcp_app.add_route("/health", health_check, methods=["GET"])
+    fastmcp_app.add_route("/robots.txt", robots_txt, methods=["GET"])
+
+    # Favicon for Claude MCP Directory listing (Google favicon service)
+    async def favicon(request) -> StarletteResponse:  # noqa: ARG001
+        """Serve MindSort logo as favicon — Google favicon service requires same-origin PNG."""
+        try:
+            logo_path = Path(__file__).parent / "static" / "logo-mindsort-96.png"
+            if logo_path.exists():
+                content = logo_path.read_bytes()
+                logger.info("favicon.serving", bytes=len(content))
+                return StarletteResponse(
+                    content=content,
+                    media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"},
+                )
+            logger.warning("favicon.file_not_found")
+            return StarletteResponse(status_code=404)
+        except Exception as e:
+            logger.error("favicon.exception", type=type(e).__name__)
+            return StarletteResponse(status_code=500)
+
+    fastmcp_app.add_route("/favicon.ico", favicon, methods=["GET"])
+    fastmcp_app.add_route("/favicon-64.png", favicon, methods=["GET"])
 
     # -------------------------------------------------------------------------
     # OAuth proxy routes — REMOVED (Inc B, D-9, owner decision 2026-12-22)
